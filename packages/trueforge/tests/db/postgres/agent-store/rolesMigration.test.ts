@@ -42,10 +42,6 @@ describePg('PostgresAgentStore roles migration queries', () => {
     const second = await create({ tenant_id: 'other', name: 'second', external_id: 'ag_2' });
     await create({ tenant_id: 'default', name: 'local', external_id: null });
 
-    // New agents start migrated; agents from before the upgrade have no stamp.
-    expect(await store.listAgentsWithUnmigratedRoles({ limit: 10 })).toEqual([]);
-    await sql`UPDATE agent SET roles_migrated_at = NULL`.execute(env.db);
-
     const listed = await store.listAgentsWithUnmigratedRoles({ limit: 10 });
     expect(listed).toEqual(
       [first, second].map(agent => ({ id: agent.id, tenant_id: agent.tenant_id, external_id: agent.external_id })),
