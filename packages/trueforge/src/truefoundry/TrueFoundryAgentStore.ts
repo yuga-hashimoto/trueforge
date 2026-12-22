@@ -7,7 +7,6 @@ import {
   type AgentCatalogUsageRow,
   type AgentExternalIdRow,
   type AgentRecord,
-  type AgentRolesMigrationRow,
   type CreateAgentInput,
   type DeleteAgentInput,
   type GetAgentInput,
@@ -17,8 +16,6 @@ import {
   type ListAgentCatalogUsageInput,
   type ListAgentNamesUsingSandboxEnvironmentInput,
   type ListAgentsInput,
-  type ListAgentsWithUnmigratedRolesInput,
-  type MarkAgentRolesMigratedInput,
   type UpdateAgentInput,
 } from '../db/agentStore';
 import { PostgresAgentStore } from '../db/postgres/agent-store/PostgresAgentStore';
@@ -116,17 +113,6 @@ export class TrueFoundryAgentStore implements IAgentStore<Transaction<Database>>
     transaction?: Transaction<Database>,
   ): Promise<readonly AgentExternalIdRow[]> {
     return this.#inner.getExternalIdsByIds(input, transaction);
-  }
-
-  listAgentsWithUnmigratedRoles(
-    input: ListAgentsWithUnmigratedRolesInput,
-    transaction?: Transaction<Database>,
-  ): Promise<readonly AgentRolesMigrationRow[]> {
-    return this.#inner.listAgentsWithUnmigratedRoles(input, transaction);
-  }
-
-  markAgentRolesMigrated(input: MarkAgentRolesMigratedInput, transaction?: Transaction<Database>): Promise<void> {
-    return this.#inner.markAgentRolesMigrated(input, transaction);
   }
 
   getAgent(input: GetAgentInput, transaction?: Transaction<Database>): Promise<AgentRecord | undefined> {

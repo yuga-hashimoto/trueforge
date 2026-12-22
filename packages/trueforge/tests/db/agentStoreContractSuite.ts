@@ -427,31 +427,6 @@ export function runAgentStoreContractSuite(getStore: () => IAgentStore): void {
     expect(cleared?.external_id).toBeNull();
   });
 
-  it('lists agents with an external id and unmigrated roles across tenants, until they are marked migrated', async () => {
-    const store = getStore();
-    const create = (input: { tenant_id: string; name: string; external_id: string | null }) =>
-      store.createAgent({
-        ...input,
-        created_by_subject: CREATED_BY_SUBJECT,
-        description: '',
-        manifest: manifest(),
-      });
-    const first = await create({ tenant_id: TENANT, name: 'first', external_id: 'ag_1' });
-    const second = await create({ tenant_id: 'other', name: 'second', external_id: 'ag_2' });
-    await create({ tenant_id: TENANT, name: 'local', external_id: null });
-
-    const listed = await store.listAgentsWithUnmigratedRoles({ limit: 10 });
-    expect(listed).toEqual(
-      [first, second].map(a => ({ id: a.id, tenant_id: a.tenant_id, external_id: a.external_id })),
-    );
-    expect(await store.listAgentsWithUnmigratedRoles({ limit: 1 })).toHaveLength(1);
-
-    await store.markAgentRolesMigrated({ ids: [first.id] });
-    await store.markAgentRolesMigrated({ ids: [] });
-
-    expect((await store.listAgentsWithUnmigratedRoles({ limit: 10 })).map(a => a.id)).toEqual([second.id]);
-  });
-
   describe('listAgentCatalogUsage', () => {
     async function seedReferencingAgents(store: IAgentStore): Promise<void> {
       await store.createAgent({

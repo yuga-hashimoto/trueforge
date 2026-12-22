@@ -4,7 +4,7 @@ import type {
   TrueFoundryServiceFoundryServerClient,
 } from '../truefoundry/TrueFoundryServiceFoundryServerClient';
 import type { AccessControlSubjectType, IAccessControlStore, RoleGrantSubject } from './accessControlStore';
-import type { AgentRolesMigrationRow, IAgentStore } from './agentStore';
+import type { AgentRolesMigrationRow, IAgentRolesMigrationStore } from './agentStore';
 import type { WithTransaction } from './transaction';
 
 /** Agents per ServiceFoundry call; the ids travel in the query string. */
@@ -66,7 +66,7 @@ export function toAgentRoleGrants(input: {
  * Runs in one transaction, so a ServiceFoundry failure leaves no agent half migrated.
  */
 export async function applyAgentRolesFromServiceFoundryMigration<TTransaction>(input: {
-  agentStore: IAgentStore<TTransaction>;
+  agentStore: IAgentRolesMigrationStore<TTransaction>;
   accessControlStore: IAccessControlStore<TTransaction>;
   withTransaction: WithTransaction<TTransaction>;
   client: Pick<TrueFoundryServiceFoundryServerClient, 'listAgentRoleGrants'>;

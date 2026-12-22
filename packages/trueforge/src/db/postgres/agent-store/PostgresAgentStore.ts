@@ -19,6 +19,7 @@ import {
   type GetAgentInput,
   type GetExternalIdsByIdsInput,
   type GetOwnedIdsInput,
+  type IAgentRolesMigrationStore,
   type IAgentStore,
   type ListAgentCatalogUsageInput,
   type ListAgentNamesUsingSandboxEnvironmentInput,
@@ -109,7 +110,9 @@ function catalogUsagePairs({ entity, tenant_id }: { entity: AgentCatalogEntity; 
   }
 }
 
-export class PostgresAgentStore implements IAgentStore<Transaction<Database>> {
+export class PostgresAgentStore
+  implements IAgentStore<Transaction<Database>>, IAgentRolesMigrationStore<Transaction<Database>>
+{
   readonly #db: Kysely<Database>;
 
   constructor(db: Kysely<Database>) {

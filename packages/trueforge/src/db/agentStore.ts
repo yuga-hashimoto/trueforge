@@ -162,13 +162,6 @@ export interface IAgentStore<TTransaction = never> {
     input: GetExternalIdsByIdsInput,
     transaction?: TTransaction,
   ): Promise<readonly AgentExternalIdRow[]>;
-  /** Up to `limit` agents across tenants with an `external_id` and no `roles_migrated_at`, by id. */
-  listAgentsWithUnmigratedRoles(
-    input: ListAgentsWithUnmigratedRolesInput,
-    transaction?: TTransaction,
-  ): Promise<readonly AgentRolesMigrationRow[]>;
-  /** Stamps `roles_migrated_at` on the agents. Empty `ids` → no-op. */
-  markAgentRolesMigrated(input: MarkAgentRolesMigratedInput, transaction?: TTransaction): Promise<void>;
   getAgent(input: GetAgentInput, transaction?: TTransaction): Promise<AgentRecord | undefined>;
   /** Inserts a new agent with a generated ULID. Throws AgentNameConflictError or AgentExternalIdConflictError on unique clash. */
   createAgent(input: CreateAgentInput, transaction?: TTransaction): Promise<AgentRecord>;
@@ -186,4 +179,15 @@ export interface IAgentStore<TTransaction = never> {
     input: ListAgentNamesUsingSandboxEnvironmentInput,
     transaction?: TTransaction,
   ): Promise<readonly string[]>;
+}
+
+/** Reads and stamps the agents whose ServiceFoundry roles are copied into TrueForge on startup; Postgres only. */
+export interface IAgentRolesMigrationStore<TTransaction = never> {
+  /** Up to `limit` agents across tenants with an `external_id` and no `roles_migrated_at`, by id. */
+  listAgentsWithUnmigratedRoles(
+    input: ListAgentsWithUnmigratedRolesInput,
+    transaction?: TTransaction,
+  ): Promise<readonly AgentRolesMigrationRow[]>;
+  /** Stamps `roles_migrated_at` on the agents. Empty `ids` → no-op. */
+  markAgentRolesMigrated(input: MarkAgentRolesMigratedInput, transaction?: TTransaction): Promise<void>;
 }
