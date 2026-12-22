@@ -482,8 +482,10 @@ async function createDistributedPersistence(options: {
     idleInTransactionSessionTimeoutMs,
     ssl: databaseSsl,
   });
+  let pendingMigrations: string[] = [];
   if (configuration.NODE_ENV === 'development') {
     const pending = await migratePostgres.listPendingMigrations(db);
+    pendingMigrations = pending;
     if (pending.length > 0) {
       logger.warn(
         `Development mode: ${String(pending.length)} pending Postgres migration(s) not applied ` +
@@ -500,17 +502,18 @@ async function createDistributedPersistence(options: {
     });
     try {
       await migratePostgres.migrateToLatest(migrationDb);
-      if (serviceFoundryClient !== undefined) {
-        await applyAgentRolesFromServiceFoundryMigration({
-          agentStore: new PostgresAgentStore(migrationDb),
-          accessControlStore: new PostgresAccessControlStore(migrationDb),
-          withTransaction: callback => migrationDb.transaction().execute(callback),
-          client: serviceFoundryClient,
-        });
-      }
     } finally {
       await migrationDb.destroy();
     }
+  }
+  // Needs the `roles_migrated_at` column, which a development server only has once `pnpm migrate` ran.
+  if (serviceFoundryClient !== undefined && pendingMigrations.length === 0) {
+    await applyAgentRolesFromServiceFoundryMigration({
+      agentStore: new PostgresAgentStore(db),
+      accessControlStore: new PostgresAccessControlStore(db),
+      withTransaction: callback => db.transaction().execute(callback),
+      client: serviceFoundryClient,
+    });
   }
   logger.info(`Executor id: ${executorId}`);
   if (redisConnection === undefined) {

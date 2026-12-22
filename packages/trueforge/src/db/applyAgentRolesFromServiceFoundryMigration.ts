@@ -62,8 +62,8 @@ export function toAgentRoleGrants(input: {
 
 /**
  * Copies the ServiceFoundry role grants of every agent with an `external_id` and no `roles_migrated_at`
- * into the access control store, a batch at a time, stamping each batch as migrated, until none is left.
- * Runs in one transaction, so a ServiceFoundry failure leaves no agent half migrated.
+ * into the access control store, a batch at a time, until none is left. ServiceFoundry is called before
+ * a batch's transaction opens, and each batch commits on its own, so a failed run resumes where it stopped.
  */
 export async function applyAgentRolesFromServiceFoundryMigration<TTransaction>(input: {
   agentStore: IAgentRolesMigrationStore<TTransaction>;
@@ -72,16 +72,16 @@ export async function applyAgentRolesFromServiceFoundryMigration<TTransaction>(i
   client: Pick<TrueFoundryServiceFoundryServerClient, 'listAgentRoleGrants'>;
 }): Promise<void> {
   const { agentStore, accessControlStore, client } = input;
-  const counts = await input.withTransaction(async transaction => {
-    let agentCount = 0;
-    let grantCount = 0;
-    for (;;) {
-      const agents = await agentStore.listAgentsWithUnmigratedRoles({ limit: BATCH_SIZE }, transaction);
-      if (agents.length === 0) {
-        return { agentCount, grantCount };
-      }
-      const response = await client.listAgentRoleGrants({ externalIds: agents.map(agent => agent.external_id) });
-      const grants = toAgentRoleGrants({ agents, response });
+  let agentCount = 0;
+  let grantCount = 0;
+  for (;;) {
+    const agents = await agentStore.listAgentsWithUnmigratedRoles({ limit: BATCH_SIZE });
+    if (agents.length === 0) {
+      break;
+    }
+    const response = await client.listAgentRoleGrants({ externalIds: agents.map(agent => agent.external_id) });
+    const grants = toAgentRoleGrants({ agents, response });
+    await input.withTransaction(async transaction => {
       for (const tenant_id of new Set(grants.map(grant => grant.tenant_id))) {
         await accessControlStore.createRoleGrants(
           {
@@ -94,11 +94,9 @@ export async function applyAgentRolesFromServiceFoundryMigration<TTransaction>(i
         );
       }
       await agentStore.markAgentRolesMigrated({ ids: agents.map(agent => agent.id) }, transaction);
-      agentCount += agents.length;
-      grantCount += grants.length;
-    }
-  });
-  console.log(
-    `agent-roles-from-servicefoundry migration: agents=${String(counts.agentCount)} grants=${String(counts.grantCount)}`,
-  );
+    });
+    agentCount += agents.length;
+    grantCount += grants.length;
+  }
+  console.log(`agent-roles-from-servicefoundry migration: agents=${String(agentCount)} grants=${String(grantCount)}`);
 }

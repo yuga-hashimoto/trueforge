@@ -237,6 +237,8 @@ export class PostgresAgentStore
           manifest: json(input.manifest),
           external_id: input.external_id,
           created_by_subject: json(input.created_by_subject),
+          // Roles of a new agent live in TrueForge, so the startup copy from ServiceFoundry skips it.
+          roles_migrated_at: now(),
           created_at: now(),
           updated_at: now(),
         })
