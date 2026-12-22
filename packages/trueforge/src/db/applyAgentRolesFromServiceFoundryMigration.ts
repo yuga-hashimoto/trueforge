@@ -7,7 +7,7 @@ import type { AccessControlSubjectType, IAccessControlStore, RoleGrantSubject } 
 import type { AgentRolesMigrationRow, IAgentRolesMigrationStore } from './agentStore';
 import type { WithTransaction } from './transaction';
 
-/** Agents per ServiceFoundry call; the ids travel in the query string. */
+/** Agents per ServiceFoundry call. It accepts at most 100 ids; fewer keep the query string short. */
 const BATCH_SIZE = 50;
 
 /** ServiceFoundry managers also saw every session of the agent; the TrueForge manager role no longer does. */
@@ -40,19 +40,19 @@ export function toAgentRoleGrants(input: {
   const grants = new Map<string, AgentRoleGrant>();
   for (const remote of input.response.agents) {
     const agent = input.agents.find(
-      candidate => candidate.external_id === remote.agent_id && candidate.tenant_id === remote.tenant_name,
+      candidate => candidate.external_id === remote.agentId && candidate.tenant_id === remote.tenantName,
     );
     if (agent === undefined) {
       continue;
     }
     for (const grant of remote.grants) {
-      const subject_type = SUBJECT_TYPES_BY_SERVICEFOUNDRY_SUBJECT_TYPE.get(grant.subject_type);
+      const subject_type = SUBJECT_TYPES_BY_SERVICEFOUNDRY_SUBJECT_TYPE.get(grant.subjectType);
       if (subject_type === undefined) {
         continue;
       }
-      for (const role of ROLES_BY_SERVICEFOUNDRY_ROLE.get(grant.role_id) ?? []) {
-        const subject = { subject_type, subject_id: grant.subject_id };
-        const key = JSON.stringify([agent.id, subject_type, grant.subject_id, role]);
+      for (const role of ROLES_BY_SERVICEFOUNDRY_ROLE.get(grant.roleId) ?? []) {
+        const subject = { subject_type, subject_id: grant.subjectId };
+        const key = JSON.stringify([agent.id, subject_type, grant.subjectId, role]);
         grants.set(key, { tenant_id: agent.tenant_id, resource_id: agent.id, subject, role });
       }
     }

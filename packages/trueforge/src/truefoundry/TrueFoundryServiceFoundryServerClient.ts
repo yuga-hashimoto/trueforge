@@ -164,18 +164,18 @@ const PutRemoteAgentResponseSchema = z.object({
 const AgentRoleGrantsResponseSchema = z.object({
   agents: z.array(
     z.object({
-      agent_id: z.string().min(1),
-      tenant_name: z.string().min(1),
+      agentId: z.string().min(1),
+      tenantName: z.string().min(1),
       grants: z.array(
         z.object({
-          subject_type: z.string(),
-          subject_id: z.string().min(1),
-          role_id: z.string().min(1),
+          subjectType: z.string(),
+          subjectId: z.string().min(1),
+          roleId: z.string().min(1),
         }),
       ),
     }),
   ),
-  not_found_agent_ids: z.array(z.string()),
+  notFoundAgentIds: z.array(z.string()),
 });
 
 export type AgentRoleGrantsResponse = z.infer<typeof AgentRoleGrantsResponseSchema>;
@@ -428,11 +428,14 @@ export class TrueFoundryServiceFoundryServerClient {
     });
   }
 
-  /** `GET /internal/tfg/agent-role-grants` with the service API key — role grants of agents across tenants. */
+  /**
+   * `GET /internal/tfg/agent-role-grants` with the service API key — role grants of agents across tenants.
+   * ServiceFoundry rejects an empty list and more than 100 ids.
+   */
   async listAgentRoleGrants(input: { externalIds: readonly string[] }): Promise<AgentRoleGrantsResponse> {
     const payload = await this.#requestJson({
       operation: SERVICE_FOUNDRY_OPERATIONS.listAgentRoleGrants,
-      url: this.#url(TFG_AGENT_ROLE_GRANTS_PATH, { agent_ids: JSON.stringify(input.externalIds) }),
+      url: this.#url(TFG_AGENT_ROLE_GRANTS_PATH, { agentIds: JSON.stringify(input.externalIds) }),
       accessToken: this.#apiKey,
       method: 'GET',
     });

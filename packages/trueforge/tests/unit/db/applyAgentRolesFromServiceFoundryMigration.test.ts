@@ -12,16 +12,16 @@ describe('toAgentRoleGrants', () => {
       response: {
         agents: [
           {
-            agent_id: 'ag_1',
-            tenant_name: 'acme',
+            agentId: 'ag_1',
+            tenantName: 'acme',
             grants: [
-              { subject_type: 'user', subject_id: 'u_1', role_id: 'agent-access' },
-              { subject_type: 'team', subject_id: 't_1', role_id: 'agent-manager' },
-              { subject_type: 'serviceaccount', subject_id: 'sa_1', role_id: 'agent-access' },
+              { subjectType: 'user', subjectId: 'u_1', roleId: 'agent-access' },
+              { subjectType: 'team', subjectId: 't_1', roleId: 'agent-manager' },
+              { subjectType: 'serviceaccount', subjectId: 'sa_1', roleId: 'agent-access' },
             ],
           },
         ],
-        not_found_agent_ids: [],
+        notFoundAgentIds: [],
       },
     });
 
@@ -59,22 +59,22 @@ describe('toAgentRoleGrants', () => {
       response: {
         agents: [
           {
-            agent_id: 'ag_1',
-            tenant_name: 'acme',
+            agentId: 'ag_1',
+            tenantName: 'acme',
             grants: [
-              { subject_type: 'user', subject_id: 'u_1', role_id: 'my-custom-role' },
-              { subject_type: 'agent-identity', subject_id: 'ai_1', role_id: 'agent-access' },
-              { subject_type: 'user', subject_id: 'u_2', role_id: 'agent-access' },
-              { subject_type: 'user', subject_id: 'u_2', role_id: 'agent-access' },
+              { subjectType: 'user', subjectId: 'u_1', roleId: 'my-custom-role' },
+              { subjectType: 'agent-identity', subjectId: 'ai_1', roleId: 'agent-access' },
+              { subjectType: 'user', subjectId: 'u_2', roleId: 'agent-access' },
+              { subjectType: 'user', subjectId: 'u_2', roleId: 'agent-access' },
             ],
           },
           {
-            agent_id: 'ag_2',
-            tenant_name: 'other',
-            grants: [{ subject_type: 'user', subject_id: 'u_3', role_id: 'agent-access' }],
+            agentId: 'ag_2',
+            tenantName: 'other',
+            grants: [{ subjectType: 'user', subjectId: 'u_3', roleId: 'agent-access' }],
           },
         ],
-        not_found_agent_ids: [],
+        notFoundAgentIds: [],
       },
     });
 
