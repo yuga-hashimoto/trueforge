@@ -501,7 +501,12 @@ async function createDistributedPersistence(options: {
     try {
       await migratePostgres.migrateToLatest(migrationDb);
       if (serviceFoundryClient !== undefined) {
-        await applyAgentRolesFromServiceFoundryMigration({ db: migrationDb, client: serviceFoundryClient });
+        await applyAgentRolesFromServiceFoundryMigration({
+          agentStore: new PostgresAgentStore(migrationDb),
+          accessControlStore: new PostgresAccessControlStore(migrationDb),
+          withTransaction: callback => migrationDb.transaction().execute(callback),
+          client: serviceFoundryClient,
+        });
       }
     } finally {
       await migrationDb.destroy();

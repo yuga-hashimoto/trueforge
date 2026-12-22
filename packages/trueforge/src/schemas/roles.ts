@@ -31,8 +31,6 @@ interface RoleDefinition {
   permissions: readonly RolePermission[];
 }
 
-const AGENT_USE_ACTIONS = ['READ', 'USE'] as const satisfies readonly ResolvedPermission[];
-
 /** Roles grantable on sessions, artifacts and agents, with the actions each grants per resource type. */
 export const ROLES = [
   { name: 'session-viewer', resource_type: 'session', permissions: [{ resource_type: 'session', actions: ['READ'] }] },
@@ -54,13 +52,13 @@ export const ROLES = [
   {
     name: 'agent-access',
     resource_type: 'agent',
-    permissions: [{ resource_type: 'agent', actions: AGENT_USE_ACTIONS }],
+    permissions: [{ resource_type: 'agent', actions: ['READ', 'USE'] }],
   },
   {
     name: 'agent-session-viewer',
     resource_type: 'agent',
     permissions: [
-      { resource_type: 'agent', actions: AGENT_USE_ACTIONS },
+      { resource_type: 'agent', actions: ['READ', 'USE'] },
       { resource_type: 'session', actions: ['READ'] },
     ],
   },
@@ -68,7 +66,7 @@ export const ROLES = [
     name: 'agent-session-editor',
     resource_type: 'agent',
     permissions: [
-      { resource_type: 'agent', actions: AGENT_USE_ACTIONS },
+      { resource_type: 'agent', actions: ['READ', 'USE'] },
       // Session write: all the creator has except DELETE.
       { resource_type: 'session', actions: ['READ', 'MANAGE'] },
     ],

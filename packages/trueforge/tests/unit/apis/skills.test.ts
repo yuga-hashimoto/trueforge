@@ -22,6 +22,8 @@ function noAgentsUsingCatalog(): IAgentStore {
     listAgents: jest.fn(),
     getOwnedIds: jest.fn(),
     getExternalIdsByIds: jest.fn(),
+    listAgentsWithUnmigratedRoles: jest.fn(),
+    markAgentRolesMigrated: jest.fn(),
     getAgent: jest.fn(),
     createAgent: jest.fn(),
     updateAgent: jest.fn(),

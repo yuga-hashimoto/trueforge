@@ -1,6 +1,8 @@
 import { sql } from 'kysely';
 
 import { applyAgentRolesFromServiceFoundryMigration } from '../../../src/db/applyAgentRolesFromServiceFoundryMigration';
+import { PostgresAccessControlStore } from '../../../src/db/postgres/access-control-store/PostgresAccessControlStore';
+import { PostgresAgentStore } from '../../../src/db/postgres/agent-store/PostgresAgentStore';
 import type { AgentRoleGrantsResponse } from '../../../src/truefoundry/TrueFoundryServiceFoundryServerClient';
 import { createPostgresTestDatabase, type PostgresTestDatabase } from './testDatabase';
 
@@ -36,6 +38,19 @@ describePg('applyAgentRolesFromServiceFoundryMigration (Postgres)', () => {
     await env?.teardown();
   });
 
+  function migrate(client: Parameters<typeof applyAgentRolesFromServiceFoundryMigration>[0]['client']): Promise<void> {
+    if (env === undefined) {
+      throw new Error('Postgres test environment not initialized');
+    }
+    const { db } = env;
+    return applyAgentRolesFromServiceFoundryMigration({
+      agentStore: new PostgresAgentStore(db),
+      accessControlStore: new PostgresAccessControlStore(db),
+      withTransaction: callback => db.transaction().execute(callback),
+      client,
+    });
+  }
+
   function fakeClient(): {
     calls: string[][];
     listAgentRoleGrants: (input: { externalIds: readonly string[] }) => Promise<AgentRoleGrantsResponse>;
@@ -65,7 +80,7 @@ describePg('applyAgentRolesFromServiceFoundryMigration (Postgres)', () => {
     }
     const client = fakeClient();
 
-    await applyAgentRolesFromServiceFoundryMigration({ db: env.db, client });
+    await migrate(client);
 
     expect(client.calls.map(call => call.length)).toEqual([50, 50, 20]);
     const grants = await sql<{ role: string; count: number }>`
@@ -78,7 +93,7 @@ describePg('applyAgentRolesFromServiceFoundryMigration (Postgres)', () => {
     const unmigrated = await sql<{ id: string }>`SELECT id FROM agent WHERE roles_migrated_at IS NULL`.execute(env.db);
     expect(unmigrated.rows).toEqual([{ id: 'local' }]);
 
-    await applyAgentRolesFromServiceFoundryMigration({ db: env.db, client });
+    await migrate(client);
 
     expect(client.calls).toHaveLength(3);
   });
@@ -96,9 +111,7 @@ describePg('applyAgentRolesFromServiceFoundryMigration (Postgres)', () => {
           : Promise.reject(new Error('ServiceFoundry unavailable')),
     };
 
-    await expect(applyAgentRolesFromServiceFoundryMigration({ db, client: failsSecondCall })).rejects.toThrow(
-      'ServiceFoundry unavailable',
-    );
+    await expect(migrate(failsSecondCall)).rejects.toThrow('ServiceFoundry unavailable');
 
     const marked = await sql`SELECT 1 FROM agent WHERE roles_migrated_at IS NOT NULL`.execute(db);
     const grants = await sql`SELECT 1 FROM access_control`.execute(db);
