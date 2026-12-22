@@ -1,14 +1,14 @@
 import { sql } from 'kysely';
 
-import { applyAgentRolesFromServiceFoundryMigration } from '../../../../src/db/applyAgentRolesFromServiceFoundryMigration';
-import type { AgentRoleGrantsResponse } from '../../../../src/truefoundry/TrueFoundryServiceFoundryServerClient';
-import { createPostgresTestDatabase, type PostgresTestDatabase } from '../testDatabase';
+import { applyAgentRolesFromServiceFoundryMigration } from '../../../src/db/applyAgentRolesFromServiceFoundryMigration';
+import type { AgentRoleGrantsResponse } from '../../../src/truefoundry/TrueFoundryServiceFoundryServerClient';
+import { createPostgresTestDatabase, type PostgresTestDatabase } from './testDatabase';
 
 const describePg = process.env['PG_STORE_TESTS_ENABLED'] === '1' ? describe : describe.skip;
 const PREVIOUS_MIGRATION = '20261222_000001_agent_roles_migrated_at';
 const AGENT_COUNT = 120;
 
-describePg('Postgres agent roles from ServiceFoundry migration', () => {
+describePg('applyAgentRolesFromServiceFoundryMigration (Postgres)', () => {
   let env: PostgresTestDatabase | undefined;
 
   beforeEach(async () => {
@@ -96,13 +96,9 @@ describePg('Postgres agent roles from ServiceFoundry migration', () => {
           : Promise.reject(new Error('ServiceFoundry unavailable')),
     };
 
-    await expect(
-      db
-        .transaction()
-        .execute(transaction =>
-          applyAgentRolesFromServiceFoundryMigration({ db: transaction, client: failsSecondCall }),
-        ),
-    ).rejects.toThrow('ServiceFoundry unavailable');
+    await expect(applyAgentRolesFromServiceFoundryMigration({ db, client: failsSecondCall })).rejects.toThrow(
+      'ServiceFoundry unavailable',
+    );
 
     const marked = await sql`SELECT 1 FROM agent WHERE roles_migrated_at IS NOT NULL`.execute(db);
     const grants = await sql`SELECT 1 FROM access_control`.execute(db);

@@ -113,6 +113,7 @@ import { createController } from './controller';
 import { memoryIngestFromConfig } from './controller/memoryIngest';
 import type { IAccessControlStore } from './db/accessControlStore';
 import type { IAgentStore } from './db/agentStore';
+import { applyAgentRolesFromServiceFoundryMigration } from './db/applyAgentRolesFromServiceFoundryMigration';
 import type { IArtifactStore } from './db/artifactStore';
 import type { IChannelStore } from './db/channelStore';
 import type { IConfigurationStore } from './db/configurationStore';
@@ -161,7 +162,6 @@ import { enableRedisOpenTelemetry, type ConnectedRedis } from './runtime/redis';
 import { createStoredDecisionModelRouting } from './runtime/storedDecisionModelRouting';
 import { initSentry } from './sentry';
 import { printStandaloneStartupBanner } from './startupBanner';
-import { createServiceFoundryServerClient } from './truefoundry/createServiceFoundryServerClient';
 import { createTrueFoundryModelRouting } from './truefoundry/decisionModel';
 import { TrueFoundryAuthorizer } from './truefoundry/TrueFoundryAuthorizer';
 import { TrueFoundryMemoryProviderStore } from './truefoundry/TrueFoundryMemoryProviderStore';
@@ -209,6 +209,27 @@ interface ServerPersistence<TTransaction> {
   /** Tenant-wide feature switches; DB-backed in every mode. */
   configurationStore: IConfigurationStore;
   withTransaction: WithTransaction<TTransaction>;
+}
+
+/** Shared ServiceFoundry HTTP client when TrueFoundry mode is on; otherwise undefined. */
+function createServiceFoundryServerClient(logger: Logger): TrueFoundryServiceFoundryServerClient | undefined {
+  if (!isTrueFoundryModeEnabled(configuration)) {
+    return undefined;
+  }
+  const apiKey = configuration.TRUEFOUNDRY_API_KEY;
+  if (apiKey === undefined) {
+    // this is unreachable because the config validation fails if TRUEFOUNDRY_API_KEY is not set
+    // we will refactor config itself later to have a truefoundry section where this will be required
+    throw new Error('TRUEFOUNDRY_API_KEY is required when TRUEFOUNDRY_SERVICEFOUNDRY_SERVER_URL is set.');
+  }
+  return new TrueFoundryServiceFoundryServerClient({
+    serviceFoundryServerUrl: configuration.TRUEFOUNDRY_SERVICEFOUNDRY_SERVER_URL,
+    logger,
+    httpTimeoutMs: configuration.TRUEFOUNDRY_SERVICEFOUNDRY_HTTP_TIMEOUT_MS,
+    httpAgentTimeoutMs: configuration.TRUEFOUNDRY_SERVICEFOUNDRY_HTTP_AGENT_TIMEOUT_MS,
+    tls: { enabled: configuration.TRUEFOUNDRY_MTLS_ENABLED, dir: configuration.TRUEFOUNDRY_MTLS_CERTS_DIR },
+    apiKey,
+  });
 }
 
 /**
@@ -452,6 +473,7 @@ async function createDistributedPersistence(options: {
     { PostgresArtifactStore },
   ] = postgresStores;
 
+  const serviceFoundryClient = createServiceFoundryServerClient(logger);
   logger.info('Connecting to Postgres');
   const db = createDb({
     connectionString: databaseUrl,
@@ -478,6 +500,9 @@ async function createDistributedPersistence(options: {
     });
     try {
       await migratePostgres.migrateToLatest(migrationDb);
+      if (serviceFoundryClient !== undefined) {
+        await applyAgentRolesFromServiceFoundryMigration({ db: migrationDb, client: serviceFoundryClient });
+      }
     } finally {
       await migrationDb.destroy();
     }
@@ -489,7 +514,6 @@ async function createDistributedPersistence(options: {
         'REDIS_SENTINEL_ENABLED with REDIS_SENTINEL_NODES and REDIS_SENTINEL_MASTER_NAME.',
     );
   }
-  const serviceFoundryClient = createServiceFoundryServerClient(logger);
   const tokenStore = new PostgresOAuthTokenStore(db);
   const agentStore = new PostgresAgentStore(db);
   const modelProviderStore = new PostgresModelProviderStore(db);

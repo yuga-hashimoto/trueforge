@@ -71,12 +71,25 @@ export function toAgentRoleGrantRows(input: {
   return [...rows.values()];
 }
 
+/** Serializes replicas that start together; the lock is held until the transaction ends. */
+const MIGRATION_LOCK_KEY = 'agent-roles-from-servicefoundry';
+
 /**
  * Copies the ServiceFoundry role grants of every agent with an `external_id` and no `roles_migrated_at`
  * into `access_control`, a batch at a time, stamping each batch as migrated, until none is left.
- * Rerunning skips grants that already exist.
+ * Runs in one transaction, so a ServiceFoundry failure leaves no agent half migrated.
  */
 export async function applyAgentRolesFromServiceFoundryMigration<TDatabase>(input: {
+  db: Kysely<TDatabase>;
+  client: Pick<TrueFoundryServiceFoundryServerClient, 'listAgentRoleGrants'>;
+}): Promise<void> {
+  await input.db.transaction().execute(async transaction => {
+    await sql`SELECT pg_advisory_xact_lock(hashtext(${MIGRATION_LOCK_KEY}))`.execute(transaction);
+    await migrateBatches({ db: transaction, client: input.client });
+  });
+}
+
+async function migrateBatches<TDatabase>(input: {
   db: Kysely<TDatabase>;
   client: Pick<TrueFoundryServiceFoundryServerClient, 'listAgentRoleGrants'>;
 }): Promise<void> {
