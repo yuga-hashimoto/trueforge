@@ -4849,7 +4849,11 @@
           "session-viewer",
           "artifact-viewer",
           "artifact-editor",
-          "artifact-manager"
+          "artifact-manager",
+          "agent-access",
+          "agent-session-viewer",
+          "agent-session-editor",
+          "agent-manager"
         ],
         "type": "string"
       },
@@ -11312,16 +11316,6 @@
               }
             },
             "description": "Resource not found or not accessible to the caller."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RequestErrorResponse"
-                }
-              }
-            },
-            "description": "A subject already holds another role on the resource."
           },
           "422": {
             "content": {

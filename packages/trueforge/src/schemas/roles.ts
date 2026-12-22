@@ -4,7 +4,16 @@ import type { RoleGrantSubject } from '../db/accessControlStore';
 import type { PermissionResourceType, ResolvedPermission } from './permissions';
 
 export const RoleSchema = z
-  .enum(['session-viewer', 'artifact-viewer', 'artifact-editor', 'artifact-manager'])
+  .enum([
+    'session-viewer',
+    'artifact-viewer',
+    'artifact-editor',
+    'artifact-manager',
+    'agent-access',
+    'agent-session-viewer',
+    'agent-session-editor',
+    'agent-manager',
+  ])
   .describe('Role granted to a subject on a resource.')
   .openapi('Role');
 
@@ -14,17 +23,24 @@ interface RoleDefinition {
   name: Role;
   resource_type: PermissionResourceType;
   actions: readonly ResolvedPermission[];
+  /** Agent roles only: which of the agent's sessions the holder can see (`view_own`) or see and edit. */
+  session_access?: 'view_own' | 'view_all' | 'edit_all';
 }
 
-/** Roles grantable on sessions and artifacts, with the actions each grants on its resource type. */
+/** Roles grantable on sessions, artifacts and agents, with the actions each grants on its resource type. */
 export const ROLES = [
   { name: 'session-viewer', resource_type: 'session', actions: ['READ'] },
   { name: 'artifact-viewer', resource_type: 'artifact', actions: ['READ'] },
   { name: 'artifact-editor', resource_type: 'artifact', actions: ['READ', 'WRITE'] },
   { name: 'artifact-manager', resource_type: 'artifact', actions: ['READ', 'WRITE', 'MANAGE'] },
+  { name: 'agent-access', resource_type: 'agent', actions: ['READ', 'USE'], session_access: 'view_own' },
+  { name: 'agent-session-viewer', resource_type: 'agent', actions: ['READ', 'USE'], session_access: 'view_all' },
+  { name: 'agent-session-editor', resource_type: 'agent', actions: ['READ', 'USE'], session_access: 'edit_all' },
+  { name: 'agent-manager', resource_type: 'agent', actions: ['READ', 'USE', 'MANAGE', 'DELETE'] },
 ] as const satisfies readonly RoleDefinition[];
 
-export type RoleResourceType = (typeof ROLES)[number]['resource_type'];
+/** Resource types whose role grants the authorizer resolves and the role assignment API edits. */
+export type RoleResourceType = Exclude<(typeof ROLES)[number]['resource_type'], 'agent'>;
 
 /** Subject types each resource type's roles can be granted to. */
 export const ROLE_SUBJECT_TYPES: Record<RoleResourceType, readonly RoleGrantSubject['subject_type'][]> = {

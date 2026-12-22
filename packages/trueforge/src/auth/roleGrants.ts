@@ -40,7 +40,9 @@ export interface RoleGrant extends Omit<UpdateRoleAssignmentsRequestGrant, 'reso
   resource: RoleResource;
 }
 
-const ROLE_RESOURCE_TYPES = [...new Set(ROLES.map(role => role.resource_type))];
+const ROLE_RESOURCE_TYPES = [
+  ...new Set(ROLES.flatMap(role => (role.resource_type === 'agent' ? [] : [role.resource_type]))),
+];
 
 /** The store of `resource_type`; 422 when roles cannot be assigned on it. */
 function resourceStoreOf(input: {
@@ -80,16 +82,6 @@ export async function resourcePermissions(input: {
   return permissions;
 }
 
-/** Map key for one subject on one resource. */
-function grantKey(input: { resource_type: string; resource_id: string; subject_type: string; subject_id: string }) {
-  return JSON.stringify([input.resource_type, input.resource_id, input.subject_type, input.subject_id]);
-}
-
-/** Map key for one subject on one resource id. */
-function revocationKey(input: UpdateRoleAssignmentsRequestRevocation) {
-  return JSON.stringify([input.resource_id, input.subject_id]);
-}
-
 /** 404 when a resource is not visible to the caller, 403 when it is visible without MANAGE. */
 function requireManage(input: { permissions: Record<string, ResolvedPermission[]>; resource_ids: readonly string[] }) {
   for (const resource_id of input.resource_ids) {
@@ -103,16 +95,12 @@ function requireManage(input: { permissions: Record<string, ResolvedPermission[]
   }
 }
 
-/**
- * Rejects grants on an unsupported resource type, with a role or subject type foreign to the resource type,
- * a foreign tenant, or two roles for one subject.
- */
+/** Rejects grants on an unsupported resource type, with a role or subject type foreign to the resource type, or a foreign tenant. */
 function validateGrants(input: {
   context: RequestContext;
   resourceStores: RoleGrantDeps<unknown>['resourceStores'];
   grants: readonly RoleGrant[];
 }): void {
-  const rolesBySubjectResource = new Map<string, string>();
   for (const { subject, role, resource } of input.grants) {
     resourceStoreOf({ resourceStores: input.resourceStores, resource_type: resource.resource_type });
     if (!ROLES.some(definition => definition.name === role && definition.resource_type === resource.resource_type)) {
@@ -128,17 +116,12 @@ function validateGrants(input: {
     if (subject.subject_type === 'tenant' && subject.subject_id !== input.context.tenant_id) {
       throw new HTTPException(422, { message: 'A tenant subject must be your own tenant.' });
     }
-    const key = grantKey({ ...resource, ...subject });
-    if ((rolesBySubjectResource.get(key) ?? role) !== role) {
-      throw new HTTPException(422, { message: 'A subject can be granted only one role per resource.' });
-    }
-    rolesBySubjectResource.set(key, role);
   }
 }
 
 /**
  * Revokes then grants roles atomically; the caller must hold MANAGE on every resource touched.
- * Changing a subject's role needs a revoke of the existing one in the same call.
+ * A revocation removes every role the subject holds on the resource.
  */
 export async function updateRoleGrants<TTransaction>(input: {
   deps: RoleGrantDeps<TTransaction>;
@@ -248,25 +231,14 @@ export async function updateRoleGrants<TTransaction>(input: {
     throw new HTTPException(422, { message: 'The resource creator already has access.' });
   }
 
-  // Index the update so existing roles can be checked under lock.
-  const revokedKeys = new Set(revocations.map(revocationKey));
-  const grantedRoles = new Map(
-    grants.map(({ subject, role, resource }) => [grantKey({ ...resource, ...subject }), role]),
-  );
-
   await deps.withTransaction(async transaction => {
     // Locks every touched resource, even for revoke-only updates, so a revoke cannot miss a concurrent grant.
     // Types are locked one after another in a fixed order so overlapping updates cannot deadlock.
-    const existing = [];
     for (const { resource_type, resource_ids } of targets) {
-      const subjects = grants.flatMap(({ subject, resource }) =>
-        resource.resource_type === resource_type ? [subject] : [],
-      );
-      const records = await deps.accessControlStore.listSubjectRoleGrantsForUpdate(
-        { tenant_id, resource_type, resource_ids, subjects },
+      await deps.accessControlStore.listSubjectRoleGrantsForUpdate(
+        { tenant_id, resource_type, resource_ids, subjects: [] },
         transaction,
       );
-      existing.push(...records.map(record => ({ ...record, resource_type })));
     }
     // Recheck under the lock so a revocation committed since the first check is honored.
     const lockedAccessControlStore = {
@@ -279,15 +251,7 @@ export async function updateRoleGrants<TTransaction>(input: {
         resource_ids: check.resource_ids,
       });
     }
-    for (const record of existing) {
-      const role = grantedRoles.get(grantKey(record));
-      if (role !== undefined && role !== record.role && !revokedKeys.has(revocationKey(record))) {
-        throw new HTTPException(409, {
-          message: `${record.subject_id} already holds ${record.role} on ${record.resource_id}; revoke it to change the role.`,
-        });
-      }
-    }
-    // Apply revocations before grants so a role change replaces the old role.
+    // Apply revocations before grants so a revoke and grant of one subject replaces its roles.
     await deps.accessControlStore.deleteRoleGrants({ tenant_id, revocations }, transaction);
     await deps.accessControlStore.createRoleGrants(
       { tenant_id, grants: grants.map(({ subject, role, resource }) => ({ ...resource, subject, role })) },

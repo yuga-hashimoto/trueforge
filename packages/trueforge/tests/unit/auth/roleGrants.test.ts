@@ -147,29 +147,36 @@ describe('updateRoleGrants', () => {
     ]);
   });
 
-  it('changes a role only alongside a revoke of the existing one, and lets managers do it', async () => {
+  it('lets a subject hold several roles on a resource, and a revoke removes all of them', async () => {
     await update({ caller: 'owner', grants: [artifactGrant({ subject: user('alice'), role: 'artifact-manager' })] });
-    await update({ caller: 'alice', grants: [artifactGrant({ subject: user('bob'), role: 'artifact-viewer' })] });
-
-    const editor = artifactGrant({ subject: user('bob'), role: 'artifact-editor' });
-    await expect(update({ caller: 'alice', grants: [editor] })).rejects.toMatchObject({ status: 409 });
-    await update({ caller: 'alice', grants: [editor], revocations: [{ subject_id: 'bob', resource_id: ARTIFACT_ID }] });
-
+    await update({
+      caller: 'alice',
+      grants: [
+        artifactGrant({ subject: user('bob'), role: 'artifact-viewer' }),
+        artifactGrant({ subject: user('bob'), role: 'artifact-editor' }),
+      ],
+    });
     expect(await artifactRoles()).toEqual([
       ['user', 'alice', 'artifact-manager'],
       ['user', 'bob', 'artifact-editor'],
+      ['user', 'bob', 'artifact-viewer'],
     ]);
+
+    await update({ caller: 'alice', revocations: [{ subject_id: 'bob', resource_id: ARTIFACT_ID }] });
+
+    expect(await artifactRoles()).toEqual([['user', 'alice', 'artifact-manager']]);
   });
 
-  it('lets only one of two concurrent updates grant a subject a role on a resource', async () => {
-    const results = await Promise.allSettled([
+  it('grants a subject the roles of two concurrent updates', async () => {
+    await Promise.all([
       update({ caller: 'owner', grants: [artifactGrant({ subject: user('bob'), role: 'artifact-viewer' })] }),
       update({ caller: 'owner', grants: [artifactGrant({ subject: user('bob'), role: 'artifact-editor' })] }),
     ]);
 
-    expect(results.map(result => result.status).sort()).toEqual(['fulfilled', 'rejected']);
-    expect(results.find(result => result.status === 'rejected')).toMatchObject({ reason: { status: 409 } });
-    expect(await artifactRoles()).toHaveLength(1);
+    expect(await artifactRoles()).toEqual([
+      ['user', 'bob', 'artifact-editor'],
+      ['user', 'bob', 'artifact-viewer'],
+    ]);
   });
 
   it('locks the revoked resources before a revoke-only update deletes', async () => {
@@ -291,11 +298,10 @@ describe('updateRoleGrants', () => {
     await expect(update({ caller: 'owner', grants: [sessionRole] })).rejects.toMatchObject({
       message: 'Role session-viewer cannot be granted on resource type artifact.',
     });
-    const twoRoles = [
-      artifactGrant({ subject: user('alice'), role: 'artifact-viewer' }),
-      artifactGrant({ subject: user('alice'), role: 'artifact-editor' }),
-    ];
-    await expect(update({ caller: 'owner', grants: twoRoles })).rejects.toMatchObject({ status: 422 });
+    const agentRole = artifactGrant({ subject: user('alice'), role: 'agent-manager' });
+    await expect(update({ caller: 'owner', grants: [agentRole] })).rejects.toMatchObject({
+      message: 'Role agent-manager cannot be granted on resource type artifact.',
+    });
     expect(await artifactRoles()).toEqual([]);
   });
 
