@@ -133,12 +133,21 @@ function callerSubjects(input: { context: RequestContext; teamStore: CallerTeamS
   });
 }
 
-/** Ids of the agents whose sessions the caller may read through agent role grants. */
+/**
+ * Ids of the agents whose sessions the caller may read: through agent role grants when `agentRolesEnabled`,
+ * otherwise the agents the authorizer says they manage.
+ */
 export async function listAgentIdsWithSessionAccess<TTransaction>(input: {
   accessControlStore: IAccessControlStore<TTransaction>;
   teamStore: CallerTeamStore;
+  store: IAgentStore<TTransaction>;
+  authorizer: Authorizer;
+  agentRolesEnabled: boolean | undefined;
   context: RequestContext;
 }): Promise<string[]> {
+  if (input.agentRolesEnabled !== true) {
+    return resolveManagedAgentIds(input);
+  }
   return input.accessControlStore.listGrantedResourceIdsByRoles({
     tenant_id: input.context.tenant_id,
     resource_type: 'agent',
@@ -147,14 +156,23 @@ export async function listAgentIdsWithSessionAccess<TTransaction>(input: {
   });
 }
 
-/** Sessions of the bound agent are readable by their creator or by agent role grants on that agent. */
+/**
+ * Sessions of the bound agent are readable by their creator and, when `agentRolesEnabled`, by agent role
+ * grants on that agent; otherwise by a manager of the agent, as the authorizer decides.
+ */
 export async function canReadAgentBoundSession<TTransaction>(input: {
   accessControlStore: IAccessControlStore<TTransaction>;
   teamStore: CallerTeamStore;
+  store: IAgentStore<TTransaction>;
+  authorizer: Authorizer;
+  agentRolesEnabled: boolean | undefined;
   context: RequestContext;
   created_by_subject_id: string;
   agent_id: string | undefined;
 }): Promise<boolean> {
+  if (input.agentRolesEnabled !== true) {
+    return canReadAgentBoundResource(input);
+  }
   const { accessControlStore, context, agent_id } = input;
   if (input.created_by_subject_id === context.subject.id) {
     return true;
@@ -174,12 +192,17 @@ export async function canReadAgentBoundSession<TTransaction>(input: {
 /**
  * Session conversation reads (get session, list events/turns): the creator, anyone the session is
  * shared with (their own `user` grant, or a `tenant` grant), and holders of an agent role that reads
- * the bound agent's sessions. Mutating ops, subscribe, and sandbox downloads stay creator-only on purpose.
+ * the bound agent's sessions, or managers of the agent while `agentRolesEnabled` is off. Mutating ops,
+ * subscribe, and sandbox downloads stay creator-only on purpose. The manager check runs last because it
+ * may call the authorizer's remote backend.
  */
 export async function canReadSession<TTransaction>(input: {
   session_id: string;
   accessControlStore: IAccessControlStore<TTransaction>;
   teamStore: CallerTeamStore;
+  store: IAgentStore<TTransaction>;
+  authorizer: Authorizer;
+  agentRolesEnabled: boolean | undefined;
   context: RequestContext;
   created_by_subject_id: string;
   agent_id: string | undefined;

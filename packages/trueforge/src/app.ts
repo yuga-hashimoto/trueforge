@@ -49,7 +49,12 @@ import type { ModelCatalog } from './catalog/ModelCatalog';
 import type { SandboxCatalog } from './catalog/SandboxCatalog';
 import type { SkillCatalog } from './catalog/SkillCatalog';
 import type { WebSearchCatalog } from './catalog/WebSearchCatalog';
-import configuration, { getPublicUiBasePath, getTrueForgeAuthMode, TrueForgeAuthMode } from './config';
+import configuration, {
+  getPublicUiBasePath,
+  getTrueForgeAuthMode,
+  isAgentRoleMigrationEnabled,
+  TrueForgeAuthMode,
+} from './config';
 import type { IAccessControlStore } from './db/accessControlStore';
 import type { AgentRecord, IAgentStore } from './db/agentStore';
 import type { IArtifactStore } from './db/artifactStore';
@@ -669,6 +674,7 @@ export function createServerApp<TTransaction>(deps: ServerDeps<TTransaction>) {
     '/api/internal/sessions',
     withAuth(
       createInternalSessionsRouter({
+        agentRolesEnabled: isAgentRoleMigrationEnabled(),
         accessControlStore: deps.accessControlStore,
         authorizer: deps.authorizer,
         teamStore: deps.teamStore,
@@ -731,6 +737,7 @@ export function createServerApp<TTransaction>(deps: ServerDeps<TTransaction>) {
   turnsRouter.route(
     '/',
     createTurnsRouter({
+      agentRolesEnabled: isAgentRoleMigrationEnabled(),
       accessControlStore: deps.accessControlStore,
       activeTurns: deps.activeTurns,
       artifactStore: deps.artifactStore,
@@ -757,6 +764,7 @@ export function createServerApp<TTransaction>(deps: ServerDeps<TTransaction>) {
     '/api/v1/sessions',
     withAuth(
       createSessionsRouter({
+        agentRolesEnabled: isAgentRoleMigrationEnabled(),
         accessControlStore: deps.accessControlStore,
         activeTurns: deps.activeTurns,
         artifactStore: deps.artifactStore,

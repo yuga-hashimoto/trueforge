@@ -314,6 +314,7 @@ describe('turns', () => {
           sessions: new Sessions({ sessionStore }),
           channelStore: new SqliteChannelStore(db),
           sessionStore,
+          agentRolesEnabled: true,
         }),
       );
 

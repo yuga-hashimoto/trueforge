@@ -1214,7 +1214,8 @@ export type DistributedServerConfiguration = SharedServerConfiguration & {
   TRUEFOUNDRY_MTLS_ENABLED: boolean;
   /**
    * Copy each agent's ServiceFoundry role grants into TrueForge at startup (TrueFoundry mode, after
-   * database migrations). Env: `AGENT_ROLE_MIGRATION_ENABLED`. Default false.
+   * database migrations), and read other users' sessions through agent role grants instead of the
+   * ServiceFoundry manager check. Env: `AGENT_ROLE_MIGRATION_ENABLED`. Default false.
    */
   AGENT_ROLE_MIGRATION_ENABLED: boolean;
   /**

@@ -113,6 +113,8 @@ export interface SessionsRouterDeps<TTransaction = never> {
   authorizer: Authorizer;
   /** Caller teams for agent role grants; teams are ignored when omitted. */
   teamStore?: ITeamStore | undefined;
+  /** Read other users' sessions through agent role grants instead of the ServiceFoundry manager check. */
+  agentRolesEnabled?: boolean | undefined;
   logger: Logger;
   /**
    * Publishes to another executor:
@@ -465,6 +467,7 @@ type InternalSessionsRouterDeps<TTransaction> = Pick<
   | 'sessions'
   | 'accessControlStore'
   | 'teamStore'
+  | 'agentRolesEnabled'
   | 'resolveModelProviderStore'
   | 'resolveMcpServerStore'
   | 'resolveSkillStore'
@@ -494,6 +497,9 @@ function createGetOrCreateSessionByExternalIdHandler<TTransaction>(
       const allowed = await canReadAgentBoundSession({
         accessControlStore: deps.accessControlStore,
         teamStore: deps.teamStore,
+        store: deps.resolveAgentStore(c),
+        authorizer: deps.authorizer,
+        agentRolesEnabled: deps.agentRolesEnabled,
         context: requestContext,
         agent_id: existing.record.agent.type === 'reference' ? existing.record.agent.id : undefined,
         created_by_subject_id: existing.record.created_by_subject.subject_id,
@@ -523,6 +529,9 @@ function createGetOrCreateSessionByExternalIdHandler<TTransaction>(
     const allowed = await canReadAgentBoundSession({
       accessControlStore: deps.accessControlStore,
       teamStore: deps.teamStore,
+      store: deps.resolveAgentStore(c),
+      authorizer: deps.authorizer,
+      agentRolesEnabled: deps.agentRolesEnabled,
       context: requestContext,
       agent_id: session.record.agent.type === 'reference' ? session.record.agent.id : undefined,
       created_by_subject_id: session.record.created_by_subject.subject_id,
@@ -578,6 +587,9 @@ export function createSessionsRouter<TTransaction>(deps: SessionsRouterDeps<TTra
       session_id: sessionId,
       accessControlStore: deps.accessControlStore,
       teamStore: deps.teamStore,
+      store: deps.resolveAgentStore(c),
+      authorizer: deps.authorizer,
+      agentRolesEnabled: deps.agentRolesEnabled,
       context: requestContext,
       agent_id: record.agent.type === 'reference' ? record.agent.id : undefined,
       created_by_subject_id: record.created_by_subject.subject_id,
@@ -681,6 +693,9 @@ export function createSessionsRouter<TTransaction>(deps: SessionsRouterDeps<TTra
         : await listAgentIdsWithSessionAccess({
             accessControlStore: deps.accessControlStore,
             teamStore: deps.teamStore,
+            store: deps.resolveAgentStore(c),
+            authorizer: deps.authorizer,
+            agentRolesEnabled: deps.agentRolesEnabled,
             context: requestContext,
           });
       const { data, pagination } = await deps.sessionStore.listSessions({
@@ -750,6 +765,9 @@ export function createSessionsRouter<TTransaction>(deps: SessionsRouterDeps<TTra
       session_id: sessionId,
       accessControlStore: deps.accessControlStore,
       teamStore: deps.teamStore,
+      store: deps.resolveAgentStore(c),
+      authorizer: deps.authorizer,
+      agentRolesEnabled: deps.agentRolesEnabled,
       context: requestContext,
       agent_id: session.record.agent.type === 'reference' ? session.record.agent.id : undefined,
       created_by_subject_id: session.record.created_by_subject.subject_id,
@@ -789,6 +807,9 @@ export function createSessionsRouter<TTransaction>(deps: SessionsRouterDeps<TTra
       session_id: sessionId,
       accessControlStore: deps.accessControlStore,
       teamStore: deps.teamStore,
+      store: deps.resolveAgentStore(c),
+      authorizer: deps.authorizer,
+      agentRolesEnabled: deps.agentRolesEnabled,
       context: requestContext,
       agent_id: record.agent.type === 'reference' ? record.agent.id : undefined,
       created_by_subject_id: record.created_by_subject.subject_id,
