@@ -1213,6 +1213,11 @@ export type DistributedServerConfiguration = SharedServerConfiguration & {
    */
   TRUEFOUNDRY_MTLS_ENABLED: boolean;
   /**
+   * Copy each agent's ServiceFoundry role grants into TrueForge at startup (TrueFoundry mode, after
+   * database migrations). Env: `AGENT_ROLE_MIGRATION_ENABLED`. Default false.
+   */
+  AGENT_ROLE_MIGRATION_ENABLED: boolean;
+  /**
    * Directory holding the internal mTLS material used when `TRUEFOUNDRY_MTLS_ENABLED` is true — the
    * cert triple `tls.crt` / `tls.key` / `ca.crt`, so one chart value configures every component.
    * Env: `TRUEFOUNDRY_MTLS_CERTS_DIR`. Default `/etc/tls/truefoundry`.
@@ -1654,6 +1659,11 @@ const configuration: ServerConfiguration = standalone
       TRUEFOUNDRY_MTLS_ENABLED: parseBoolean({
         envKey: 'TRUEFOUNDRY_MTLS_ENABLED',
         raw: getEnv('TRUEFOUNDRY_MTLS_ENABLED'),
+        defaultValue: false,
+      }),
+      AGENT_ROLE_MIGRATION_ENABLED: parseBoolean({
+        envKey: 'AGENT_ROLE_MIGRATION_ENABLED',
+        raw: getEnv('AGENT_ROLE_MIGRATION_ENABLED'),
         defaultValue: false,
       }),
       TRUEFOUNDRY_MTLS_CERTS_DIR:

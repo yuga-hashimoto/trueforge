@@ -507,7 +507,11 @@ async function createDistributedPersistence(options: {
     }
   }
   // Needs the `roles_migrated_at` column, which a development server only has once `pnpm migrate` ran.
-  if (serviceFoundryClient !== undefined && pendingMigrations.length === 0) {
+  if (
+    configuration.AGENT_ROLE_MIGRATION_ENABLED &&
+    serviceFoundryClient !== undefined &&
+    pendingMigrations.length === 0
+  ) {
     await applyAgentRolesFromServiceFoundryMigration({
       agentStore: new PostgresAgentStore(db),
       accessControlStore: new PostgresAccessControlStore(db),
