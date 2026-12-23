@@ -125,6 +125,14 @@ export interface ListGrantedResourceIdsInput {
   subjects: readonly RoleGrantSubject[];
 }
 
+export interface ListGrantedResourceIdsByRolesInput {
+  tenant_id: string;
+  resource_type: string;
+  /** Only grants of these roles. */
+  roles: readonly Role[];
+  subjects: readonly RoleGrantSubject[];
+}
+
 export interface ListResourceRoleGrantsInput {
   tenant_id: string;
   resource_type: string;
@@ -155,6 +163,8 @@ export interface IAccessControlStore<TTransaction = never> {
     input: ListSubjectRoleGrantsInput,
     transaction: TTransaction,
   ): Promise<RoleGrantRecord[]>;
+  /** Ids of `resource_type` resources granted to any of `subjects` with one of `roles`. */
+  listGrantedResourceIdsByRoles(input: ListGrantedResourceIdsByRolesInput): Promise<string[]>;
   /** Grants on one resource, oldest first. */
   listResourceRoleGrants(
     input: ListResourceRoleGrantsInput,

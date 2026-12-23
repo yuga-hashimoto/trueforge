@@ -133,7 +133,7 @@ import { assertGatewayMetadataRequestHeaders, X_TFY_METADATA } from '../truefoun
 import { X_TFG_MCP, X_TFG_MODELS, X_TFG_SKILLS, X_TFG_TOOLS } from '../truefoundry/inlineResources';
 import { newId } from '../utils/id';
 import { resolveWebSearchProvider } from '../websearch/providers';
-import { canReadAgentBoundResource, canReadSession } from './agentAccess';
+import { canReadAgentBoundSession, canReadSession } from './agentAccess';
 
 const FORBIDDEN_SESSION_ACCESS = 'Only the session creator can access this session';
 const FORBIDDEN_CREATE_TURN = 'Only the session creator can create turns';
@@ -1976,9 +1976,8 @@ export function createTurnsRouter<TTransaction>(deps: TurnsRouterDeps<TTransacti
     const allowed = await canReadSession({
       session_id: session.record.session_id,
       accessControlStore: deps.accessControlStore,
-      store: deps.resolveAgentStore(requestContext),
+      teamStore: deps.teamStore,
       context: requestContext,
-      authorizer: deps.authorizer,
       agent_id: session.record.agent.type === 'reference' ? session.record.agent.id : undefined,
       created_by_subject_id: session.record.created_by_subject.subject_id,
     });
@@ -2012,9 +2011,8 @@ export function createTurnsRouter<TTransaction>(deps: TurnsRouterDeps<TTransacti
     const allowed = await canReadSession({
       session_id: session.record.session_id,
       accessControlStore: deps.accessControlStore,
-      store: deps.resolveAgentStore(requestContext),
+      teamStore: deps.teamStore,
       context: requestContext,
-      authorizer: deps.authorizer,
       agent_id: session.record.agent.type === 'reference' ? session.record.agent.id : undefined,
       created_by_subject_id: session.record.created_by_subject.subject_id,
     });
@@ -2127,9 +2125,8 @@ export function createTurnsRouter<TTransaction>(deps: TurnsRouterDeps<TTransacti
     const allowed = await canReadSession({
       session_id: session.record.session_id,
       accessControlStore: deps.accessControlStore,
-      store: deps.resolveAgentStore(requestContext),
+      teamStore: deps.teamStore,
       context: requestContext,
-      authorizer: deps.authorizer,
       agent_id: session.record.agent.type === 'reference' ? session.record.agent.id : undefined,
       created_by_subject_id: session.record.created_by_subject.subject_id,
     });
@@ -2395,10 +2392,10 @@ export function createTurnsRouter<TTransaction>(deps: TurnsRouterDeps<TTransacti
     if (!session) {
       return c.json({ error: { message: `Session not found: ${sessionId}` } }, 404);
     }
-    const allowed = await canReadAgentBoundResource({
-      store: deps.resolveAgentStore(requestContext),
+    const allowed = await canReadAgentBoundSession({
+      accessControlStore: deps.accessControlStore,
+      teamStore: deps.teamStore,
       context: requestContext,
-      authorizer: deps.authorizer,
       agent_id: session.record.agent.type === 'reference' ? session.record.agent.id : undefined,
       created_by_subject_id: session.record.created_by_subject.subject_id,
     });

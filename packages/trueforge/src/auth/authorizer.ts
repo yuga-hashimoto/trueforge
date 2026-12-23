@@ -166,8 +166,8 @@ export async function resolveSessionPermissions(
   });
 }
 
-/** Artifact grant subjects matching the caller: the tenant, plus the user and their teams, or the virtual account. */
-export async function callerArtifactRoleGrantSubjects(input: {
+/** Role grant subjects matching the caller, for artifacts and agents: the tenant, plus the user and their teams, or the virtual account. */
+export async function callerRoleGrantSubjects(input: {
   requestContext: RequestContext;
   teamStore: Pick<ITeamStore, 'getCallerTeamIds'>;
 }): Promise<RoleGrantSubject[]> {
@@ -190,7 +190,7 @@ export async function resolveArtifactPermissions(
   return resolveRoleGrantPermissions({
     ...input,
     ownerPermissions: ARTIFACT_OWNER_PERMISSIONS,
-    subjects: await callerArtifactRoleGrantSubjects(input),
+    subjects: await callerRoleGrantSubjects(input),
   });
 }
 

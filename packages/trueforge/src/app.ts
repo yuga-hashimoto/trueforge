@@ -671,6 +671,7 @@ export function createServerApp<TTransaction>(deps: ServerDeps<TTransaction>) {
       createInternalSessionsRouter({
         accessControlStore: deps.accessControlStore,
         authorizer: deps.authorizer,
+        teamStore: deps.teamStore,
         resolveAgentStore: resolveHttpAgentStore,
         resolveMcpServerStore: deps.resolveMcpServerStore,
         resolveModelProviderStore: deps.resolveModelProviderStore,
@@ -760,6 +761,7 @@ export function createServerApp<TTransaction>(deps: ServerDeps<TTransaction>) {
         activeTurns: deps.activeTurns,
         artifactStore: deps.artifactStore,
         authorizer: deps.authorizer,
+        teamStore: deps.teamStore,
         logger: deps.logger,
         redis: deps.redis,
         requestReplyRouter: deps.requestReplyRouter,

@@ -99,6 +99,17 @@ export function roleActions(input: { role: string; resource_type: PermissionReso
   );
 }
 
+/** Agent roles that grant `action` on the sessions of the agent they are granted on. */
+export function agentRolesGrantingSessionAction(action: ResolvedPermission): Role[] {
+  return ROLES.filter(
+    role =>
+      role.resource_type === 'agent' &&
+      role.permissions.some(
+        permission => permission.resource_type === 'session' && permission.actions.some(granted => granted === action),
+      ),
+  ).map(role => role.name);
+}
+
 /** Roles that grant `action` on `resource_type`. */
 export function rolesGranting(input: { resource_type: RoleResourceType; action: ResolvedPermission }): Role[] {
   return ROLES.filter(role =>
