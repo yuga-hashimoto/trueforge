@@ -625,7 +625,7 @@ export function createServerApp<TTransaction>(deps: ServerDeps<TTransaction>) {
       createRoleAssignmentsRouter({
         authorizer: deps.authorizer,
         accessControlStore: deps.accessControlStore,
-        resourceStores: { artifact: deps.artifactStore },
+        resourceStores: { artifact: deps.artifactStore, agent: deps.agentStore },
         teamStore: deps.teamStore,
         userStore: deps.userStore,
         virtualAccountStore: deps.virtualAccountStore,

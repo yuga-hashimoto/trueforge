@@ -19,6 +19,7 @@ from ..errors.unprocessable_entity_error import UnprocessableEntityError
 from ..types.list_role_assignments_response import ListRoleAssignmentsResponse
 from ..types.list_role_assignments_response_item import ListRoleAssignmentsResponseItem
 from ..types.request_error_response import RequestErrorResponse
+from ..types.role_assignment_resource_type import RoleAssignmentResourceType
 from ..types.update_role_assignments_request_grant import UpdateRoleAssignmentsRequestGrant
 from ..types.update_role_assignments_request_revocation import UpdateRoleAssignmentsRequestRevocation
 from ..types.update_role_assignments_response import UpdateRoleAssignmentsResponse
@@ -35,6 +36,7 @@ class RawRoleAssignmentsClient:
     def list(
         self,
         *,
+        resource_type: RoleAssignmentResourceType,
         resource_id: str,
         limit: typing.Optional[int] = 25,
         page_token: typing.Optional[str] = None,
@@ -45,6 +47,9 @@ class RawRoleAssignmentsClient:
 
         Parameters
         ----------
+        resource_type : RoleAssignmentResourceType
+            Kind of resource the roles are granted on.
+
         resource_id : str
             ID of the resource.
 
@@ -66,7 +71,7 @@ class RawRoleAssignmentsClient:
             "api/v1/role-assignments",
             method="GET",
             params={
-                "resource_type": "artifact",
+                "resource_type": resource_type,
                 "resource_id": resource_id,
                 "limit": limit,
                 "page_token": page_token,
@@ -89,6 +94,7 @@ class RawRoleAssignmentsClient:
                     _parsed_next = _parsed_response.pagination.next_page_token
                     _has_next = _parsed_next is not None and _parsed_next != ""
                     _get_next = lambda: self.list(
+                        resource_type=resource_type,
                         resource_id=resource_id,
                         limit=limit,
                         page_token=_parsed_next,
@@ -275,6 +281,7 @@ class AsyncRawRoleAssignmentsClient:
     async def list(
         self,
         *,
+        resource_type: RoleAssignmentResourceType,
         resource_id: str,
         limit: typing.Optional[int] = 25,
         page_token: typing.Optional[str] = None,
@@ -285,6 +292,9 @@ class AsyncRawRoleAssignmentsClient:
 
         Parameters
         ----------
+        resource_type : RoleAssignmentResourceType
+            Kind of resource the roles are granted on.
+
         resource_id : str
             ID of the resource.
 
@@ -306,7 +316,7 @@ class AsyncRawRoleAssignmentsClient:
             "api/v1/role-assignments",
             method="GET",
             params={
-                "resource_type": "artifact",
+                "resource_type": resource_type,
                 "resource_id": resource_id,
                 "limit": limit,
                 "page_token": page_token,
@@ -331,6 +341,7 @@ class AsyncRawRoleAssignmentsClient:
 
                     async def _get_next():
                         return await self.list(
+                            resource_type=resource_type,
                             resource_id=resource_id,
                             limit=limit,
                             page_token=_parsed_next,
