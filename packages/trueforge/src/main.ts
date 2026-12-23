@@ -97,6 +97,7 @@ import type { Transaction } from 'kysely';
 import type { Logger } from 'winston';
 
 import { createServerApp } from './app';
+import { AgentRoleGrantAuthorizer } from './auth/agentRoleGrantAuthorizer';
 import { TrueForgeAuthorizer, type Authorizer } from './auth/authorizer';
 import { createAuthenticator } from './auth/createAuthenticator';
 import type { RequestContext } from './auth/identity';
@@ -695,6 +696,8 @@ async function createServerRuntime<TTransaction>(persistence: ServerPersistence<
     userStore = new EmptyUserStore();
     virtualAccountStore = new EmptyVirtualAccountStore();
   }
+
+  authorizer = new AgentRoleGrantAuthorizer({ inner: authorizer, accessControlStore, agentStore, teamStore });
 
   // Standalone owns the control loops in-process; they hand off via HTTP loopback
   // (same transport as the dedicated controller in distributed mode).

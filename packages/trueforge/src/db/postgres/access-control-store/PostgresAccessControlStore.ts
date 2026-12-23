@@ -127,6 +127,10 @@ export class PostgresAccessControlStore implements IAccessControlStore<Transacti
     return listGrantedResourceIdsByRoles(this.#db, input);
   }
 
+  listGrantedResourceIds(input: ListGrantedResourceIdsInput): Promise<string[]> {
+    return listGrantedResourceIds(this.#db, input);
+  }
+
   async listResourceRoleGrants(
     input: ListResourceRoleGrantsInput,
   ): Promise<{ data: RoleGrantRecord[]; pagination: TokenPagination }> {
