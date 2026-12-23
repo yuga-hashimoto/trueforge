@@ -7,7 +7,6 @@ from ..core.pagination import AsyncPager, SyncPager
 from ..core.request_options import RequestOptions
 from ..types.list_role_assignments_response import ListRoleAssignmentsResponse
 from ..types.list_role_assignments_response_item import ListRoleAssignmentsResponseItem
-from ..types.role_assignment_resource_type import RoleAssignmentResourceType
 from ..types.update_role_assignments_request_grant import UpdateRoleAssignmentsRequestGrant
 from ..types.update_role_assignments_request_revocation import UpdateRoleAssignmentsRequestRevocation
 from ..types.update_role_assignments_response import UpdateRoleAssignmentsResponse
@@ -35,7 +34,6 @@ class RoleAssignmentsClient:
     def list(
         self,
         *,
-        resource_type: RoleAssignmentResourceType,
         resource_id: str,
         limit: typing.Optional[int] = 25,
         page_token: typing.Optional[str] = None,
@@ -46,9 +44,6 @@ class RoleAssignmentsClient:
 
         Parameters
         ----------
-        resource_type : RoleAssignmentResourceType
-            Kind of resource the roles are granted on.
-
         resource_id : str
             ID of the resource.
 
@@ -68,14 +63,13 @@ class RoleAssignmentsClient:
 
         Examples
         --------
-        from trueforge_sdk import RoleAssignmentResourceType, TrueForge
+        from trueforge_sdk import TrueForge
 
         client = TrueForge(
             token="YOUR_TOKEN",
             base_url="https://yourhost.com/path/to/api",
         )
         response = client.role_assignments.list(
-            resource_type=RoleAssignmentResourceType.ARTIFACT,
             resource_id="resource_id",
         )
         for item in response:
@@ -85,11 +79,7 @@ class RoleAssignmentsClient:
             yield page
         """
         return self._raw_client.list(
-            resource_type=resource_type,
-            resource_id=resource_id,
-            limit=limit,
-            page_token=page_token,
-            request_options=request_options,
+            resource_id=resource_id, limit=limit, page_token=page_token, request_options=request_options
         )
 
     def update(
@@ -150,7 +140,6 @@ class AsyncRoleAssignmentsClient:
     async def list(
         self,
         *,
-        resource_type: RoleAssignmentResourceType,
         resource_id: str,
         limit: typing.Optional[int] = 25,
         page_token: typing.Optional[str] = None,
@@ -161,9 +150,6 @@ class AsyncRoleAssignmentsClient:
 
         Parameters
         ----------
-        resource_type : RoleAssignmentResourceType
-            Kind of resource the roles are granted on.
-
         resource_id : str
             ID of the resource.
 
@@ -185,7 +171,7 @@ class AsyncRoleAssignmentsClient:
         --------
         import asyncio
 
-        from trueforge_sdk import AsyncTrueForge, RoleAssignmentResourceType
+        from trueforge_sdk import AsyncTrueForge
 
         client = AsyncTrueForge(
             token="YOUR_TOKEN",
@@ -195,7 +181,6 @@ class AsyncRoleAssignmentsClient:
 
         async def main() -> None:
             response = await client.role_assignments.list(
-                resource_type=RoleAssignmentResourceType.ARTIFACT,
                 resource_id="resource_id",
             )
             async for item in response:
@@ -209,11 +194,7 @@ class AsyncRoleAssignmentsClient:
         asyncio.run(main())
         """
         return await self._raw_client.list(
-            resource_type=resource_type,
-            resource_id=resource_id,
-            limit=limit,
-            page_token=page_token,
-            request_options=request_options,
+            resource_id=resource_id, limit=limit, page_token=page_token, request_options=request_options
         )
 
     async def update(

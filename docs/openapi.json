@@ -4894,8 +4894,7 @@
       "RoleAssignmentResourceType": {
         "description": "Kind of resource the roles are granted on.",
         "enum": [
-          "artifact",
-          "agent"
+          "artifact"
         ],
         "type": "string"
       },

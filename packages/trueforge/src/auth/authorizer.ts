@@ -36,11 +36,8 @@ interface GetPermissionsBase {
   resourceIds: readonly string[];
 }
 
-/** The agent reads agent permissions need. */
-export type AgentPermissionsStore = Pick<IAgentStore, 'getOwnedIds' | 'getExternalIdsByIds'>;
-
 export type GetPermissionsInput =
-  | (GetPermissionsBase & { resourceType: 'agent'; store: AgentPermissionsStore })
+  | (GetPermissionsBase & { resourceType: 'agent'; store: IAgentStore })
   | (GetPermissionsBase & { resourceType: 'schedule'; store: IScheduleStore })
   | (GetPermissionsBase & { resourceType: 'sandbox_environment'; store: ISandboxEnvironmentStore })
   | (GetPermissionsBase & {

@@ -11,7 +11,6 @@ import {
   type TokenPagination,
 } from '@truefoundry/trueforge-core/agent-session';
 import type { ResourceName } from '../schemas/common';
-import type { GetCreatorIdsInput, IResourceOwnershipStore } from './resourceOwnershipStore';
 
 export interface AgentRecord {
   id: string;
@@ -151,15 +150,13 @@ export class AgentExternalIdConflictError extends Error {
   }
 }
 
-export interface IAgentStore<TTransaction = never> extends IResourceOwnershipStore {
+export interface IAgentStore<TTransaction = never> {
   listAgents(
     input: ListAgentsInput,
     transaction?: TTransaction,
   ): Promise<{ data: AgentRecord[]; pagination: TokenPagination }>;
   /** Ids among `ids` owned by `subject_id`. Empty `ids` → `[]`. */
   getOwnedIds(input: GetOwnedIdsInput, transaction?: TTransaction): Promise<readonly string[]>;
-  /** Creator subject id by agent id, for the subset of `resource_ids` in the tenant. */
-  getCreatorIds(input: GetCreatorIdsInput, transaction?: TTransaction): Promise<ReadonlyMap<string, string>>;
   /** Agents with a non-null `external_id` among `ids`. Empty `ids` → `[]`. */
   getExternalIdsByIds(
     input: GetExternalIdsByIdsInput,

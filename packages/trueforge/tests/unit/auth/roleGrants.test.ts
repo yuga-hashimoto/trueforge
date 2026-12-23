@@ -1,4 +1,3 @@
-import { AgentSpecSchema } from '@truefoundry/trueforge-core/agent-session';
 import type { Kysely, Transaction } from 'kysely';
 import { TrueForgeAuthorizer } from '../../../src/auth/authorizer';
 import type { RequestContext } from '../../../src/auth/identity';
@@ -12,7 +11,6 @@ import type { RoleGrantSubject } from '../../../src/db/accessControlStore';
 import { migrateSqliteToLatest } from '../../../src/db/migrateSqlite';
 import type { IResourceOwnershipStore } from '../../../src/db/resourceOwnershipStore';
 import { SqliteAccessControlStore } from '../../../src/db/sqlite/access-control-store/SqliteAccessControlStore';
-import { SqliteAgentStore } from '../../../src/db/sqlite/agent-store/SqliteAgentStore';
 import { SqliteArtifactStore } from '../../../src/db/sqlite/artifact-store/SqliteArtifactStore';
 import { createSqliteDb } from '../../../src/db/sqlite/client';
 import type { Database } from '../../../src/db/sqlite/types';
@@ -72,7 +70,6 @@ describe('updateRoleGrants', () => {
   let deps: RoleGrantDeps<Transaction<Database>>;
   let accessControlStore: SqliteAccessControlStore;
   let artifactStore: SqliteArtifactStore;
-  let agentStore: SqliteAgentStore;
 
   function update(input: {
     caller: string;
@@ -105,12 +102,11 @@ describe('updateRoleGrants', () => {
     db = createSqliteDb(':memory:');
     await migrateSqliteToLatest(db);
     artifactStore = new SqliteArtifactStore(db);
-    agentStore = new SqliteAgentStore(db);
     accessControlStore = new SqliteAccessControlStore(db);
     deps = {
       authorizer: new TrueForgeAuthorizer(),
       accessControlStore,
-      resourceStores: { artifact: artifactStore, agent: agentStore },
+      resourceStores: { artifact: artifactStore },
       teamStore,
       virtualAccountStore,
       userStore,
@@ -126,18 +122,6 @@ describe('updateRoleGrants', () => {
       created_by_agent_id: null,
     });
   });
-
-  async function createAgent(): Promise<string> {
-    const agent = await agentStore.createAgent({
-      tenant_id: TENANT,
-      name: 'research',
-      description: '',
-      manifest: AgentSpecSchema.parse({ model: { type: 'fixed', name: 'anthropic/claude-sonnet-4-6' } }),
-      external_id: null,
-      created_by_subject: OWNER,
-    });
-    return agent.id;
-  }
 
   afterEach(async () => {
     jest.restoreAllMocks();
@@ -193,74 +177,6 @@ describe('updateRoleGrants', () => {
       ['user', 'bob', 'artifact-editor'],
       ['user', 'bob', 'artifact-viewer'],
     ]);
-  });
-
-  it('grants several agent roles to one subject, lists them, and revokes them together', async () => {
-    const agent_id = await createAgent();
-    const grant = (role: Role): RoleGrant => ({
-      subject: user('alice'),
-      role,
-      resource: { resource_type: 'agent', resource_id: agent_id },
-    });
-
-    await update({ caller: 'owner', grants: [grant('agent-access'), grant('agent-session-viewer')] });
-
-    expect(await roles({ resource_type: 'agent', resource_id: agent_id })).toEqual([
-      ['user', 'alice', 'agent-access'],
-      ['user', 'alice', 'agent-session-viewer'],
-    ]);
-    const listed = await listRoleAssignments({
-      deps,
-      context: contextFor('bob'),
-      resource_type: 'agent',
-      resource_id: agent_id,
-      limit: 50,
-      page_token: undefined,
-    });
-    expect(listed.data.map(item => item.role).sort()).toEqual(['agent-access', 'agent-session-viewer']);
-
-    await update({ caller: 'owner', revocations: [{ subject_id: 'alice', resource_id: agent_id }] });
-
-    expect(await roles({ resource_type: 'agent', resource_id: agent_id })).toEqual([]);
-  });
-
-  it('lets only an agent manager change agent roles, and rejects a tenant subject or an artifact role', async () => {
-    const agent_id = await createAgent();
-    const resource = { resource_type: 'agent', resource_id: agent_id } as const;
-
-    await expect(
-      update({ caller: 'alice', grants: [{ subject: user('bob'), role: 'agent-access', resource }] }),
-    ).rejects.toMatchObject({ status: 403 });
-    await expect(
-      update({
-        caller: 'owner',
-        grants: [{ subject: { subject_type: 'tenant', subject_id: TENANT }, role: 'agent-access', resource }],
-      }),
-    ).rejects.toMatchObject({ status: 422 });
-    await expect(
-      update({ caller: 'owner', grants: [{ subject: user('bob'), role: 'artifact-viewer', resource }] }),
-    ).rejects.toMatchObject({ status: 422 });
-    await expect(
-      update({ caller: 'owner', grants: [{ subject: user('owner'), role: 'agent-manager', resource }] }),
-    ).rejects.toMatchObject({ message: 'The resource creator already has access.' });
-  });
-
-  it('answers 404 when granting or listing on a missing agent', async () => {
-    const resource = { resource_type: 'agent', resource_id: 'missing-agent' } as const;
-
-    await expect(
-      update({ caller: 'owner', grants: [{ subject: user('alice'), role: 'agent-access', resource }] }),
-    ).rejects.toMatchObject({ status: 404 });
-    await expect(
-      listRoleAssignments({
-        deps,
-        context: contextFor('owner'),
-        resource_type: 'agent',
-        resource_id: 'missing-agent',
-        limit: 50,
-        page_token: undefined,
-      }),
-    ).rejects.toMatchObject({ status: 404 });
   });
 
   it('locks the revoked resources before a revoke-only update deletes', async () => {
