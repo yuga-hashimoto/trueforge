@@ -193,18 +193,6 @@
         ],
         "type": "object"
       },
-      "AgentRoleMigrationCapability": {
-        "properties": {
-          "enabled": {
-            "description": "Whether agent roles are being migrated into TrueForge.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "enabled"
-        ],
-        "type": "object"
-      },
       "AgentSpec": {
         "description": "Complete agent definition used inline on a session or saved as a named agent.",
         "properties": {
@@ -852,8 +840,9 @@
       },
       "CapabilitiesData": {
         "properties": {
-          "agent_role_migration": {
-            "$ref": "#/components/schemas/AgentRoleMigrationCapability"
+          "agent_rbac_enabled": {
+            "description": "Whether agent roles control access to agents and their sessions.",
+            "type": "boolean"
           },
           "artifacts": {
             "$ref": "#/components/schemas/ArtifactsCapability"
@@ -888,7 +877,7 @@
           "auto_model_routing",
           "artifacts",
           "session_sharing",
-          "agent_role_migration"
+          "agent_rbac_enabled"
         ],
         "type": "object"
       },

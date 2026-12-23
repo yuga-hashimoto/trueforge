@@ -5,7 +5,6 @@ import typing
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2
 from ..core.unchecked_base_model import UncheckedBaseModel
-from .agent_role_migration_capability import AgentRoleMigrationCapability
 from .artifacts_capability import ArtifactsCapability
 from .auto_capability import AutoCapability
 from .memory_capability import MemoryCapability
@@ -17,7 +16,11 @@ from .web_search_capability import WebSearchCapability
 
 
 class CapabilitiesData(UncheckedBaseModel):
-    agent_role_migration: AgentRoleMigrationCapability
+    agent_rbac_enabled: bool = pydantic.Field()
+    """
+    Whether agent roles control access to agents and their sessions.
+    """
+
     artifacts: ArtifactsCapability
     auto_model_routing: AutoCapability
     memory: typing.Optional[MemoryCapability] = None

@@ -241,7 +241,7 @@ describe('capabilities routers', () => {
         auto_model_routing: { status: 'not_supported' },
         artifacts: { status: 'not_supported' },
         session_sharing: { granularity: 'tenant' },
-        agent_role_migration: { enabled: false },
+        agent_rbac_enabled: false,
       },
     });
   });
@@ -319,8 +319,8 @@ describe('capabilities routers', () => {
     expect(body).not.toHaveProperty('data.memory');
   });
 
-  describe('agent role migration', () => {
-    const keys = ['STANDALONE', 'TRUEFOUNDRY_SERVICEFOUNDRY_SERVER_URL', 'AGENT_ROLE_MIGRATION_ENABLED'] as const;
+  describe('agent RBAC', () => {
+    const keys = ['STANDALONE', 'TRUEFOUNDRY_SERVICEFOUNDRY_SERVER_URL', 'AGENT_RBAC_ENABLED'] as const;
     let previous: Map<(typeof keys)[number], unknown> | undefined;
 
     function setMigrationConfig({ trueFoundryMode, enabled }: { trueFoundryMode: boolean; enabled: boolean }) {
@@ -331,7 +331,7 @@ describe('capabilities routers', () => {
         'TRUEFOUNDRY_SERVICEFOUNDRY_SERVER_URL',
         trueFoundryMode ? 'https://sfy.example' : undefined,
       );
-      Reflect.set(configuration, 'AGENT_ROLE_MIGRATION_ENABLED', enabled);
+      Reflect.set(configuration, 'AGENT_RBAC_ENABLED', enabled);
     }
 
     afterEach(() => {
@@ -350,7 +350,7 @@ describe('capabilities routers', () => {
       setMigrationConfig(input);
       const response = await makeRouter().request('/');
       expect(response.status).toBe(200);
-      expect(await response.json()).toHaveProperty('data.agent_role_migration', { enabled: input.expected });
+      expect(await response.json()).toHaveProperty('data.agent_rbac_enabled', input.expected);
     });
   });
 
@@ -657,7 +657,7 @@ describe('capabilities routers', () => {
         auto_model_routing: { status: 'not_supported' },
         artifacts: { status: 'not_supported' },
         session_sharing: { granularity: 'tenant' },
-        agent_role_migration: { enabled: false },
+        agent_rbac_enabled: false,
       },
     });
   });
@@ -679,7 +679,7 @@ describe('capabilities routers', () => {
         auto_model_routing: { status: 'not_supported' },
         artifacts: { status: 'not_supported' },
         session_sharing: { granularity: 'tenant' },
-        agent_role_migration: { enabled: false },
+        agent_rbac_enabled: false,
       },
     });
   });
@@ -926,7 +926,7 @@ describe('capabilities routers', () => {
           auto_model_routing: { status: 'not_supported' },
           artifacts: { status: 'not_supported' },
           session_sharing: { granularity: 'tenant' },
-          agent_role_migration: { enabled: false },
+          agent_rbac_enabled: false,
         },
       });
 
@@ -950,7 +950,7 @@ describe('capabilities routers', () => {
           auto_model_routing: { status: 'not_supported' },
           artifacts: { status: 'not_supported' },
           session_sharing: { granularity: 'tenant' },
-          agent_role_migration: { enabled: false },
+          agent_rbac_enabled: false,
         },
       });
     });

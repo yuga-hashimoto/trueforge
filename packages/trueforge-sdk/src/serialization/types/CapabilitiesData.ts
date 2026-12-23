@@ -3,7 +3,6 @@
 import type * as TrueForge from "../../api/index.js";
 import * as core from "../../core/index.js";
 import type * as serializers from "../index.js";
-import { AgentRoleMigrationCapability } from "./AgentRoleMigrationCapability.js";
 import { ArtifactsCapability } from "./ArtifactsCapability.js";
 import { AutoCapability } from "./AutoCapability.js";
 import { MemoryCapability } from "./MemoryCapability.js";
@@ -17,7 +16,7 @@ export const CapabilitiesData: core.serialization.ObjectSchema<
     serializers.CapabilitiesData.Raw,
     TrueForge.CapabilitiesData
 > = core.serialization.object({
-    agentRoleMigration: core.serialization.property("agent_role_migration", AgentRoleMigrationCapability),
+    agentRbacEnabled: core.serialization.property("agent_rbac_enabled", core.serialization.boolean()),
     artifacts: ArtifactsCapability,
     autoModelRouting: core.serialization.property("auto_model_routing", AutoCapability),
     memory: MemoryCapability.optional(),
@@ -30,7 +29,7 @@ export const CapabilitiesData: core.serialization.ObjectSchema<
 
 export declare namespace CapabilitiesData {
     export interface Raw {
-        agent_role_migration: AgentRoleMigrationCapability.Raw;
+        agent_rbac_enabled: boolean;
         artifacts: ArtifactsCapability.Raw;
         auto_model_routing: AutoCapability.Raw;
         memory?: MemoryCapability.Raw | null;

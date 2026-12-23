@@ -52,7 +52,7 @@ import type { WebSearchCatalog } from './catalog/WebSearchCatalog';
 import configuration, {
   getPublicUiBasePath,
   getTrueForgeAuthMode,
-  isAgentRoleMigrationEnabled,
+  isAgentRbacEnabled,
   TrueForgeAuthMode,
 } from './config';
 import type { IAccessControlStore } from './db/accessControlStore';
@@ -674,7 +674,7 @@ export function createServerApp<TTransaction>(deps: ServerDeps<TTransaction>) {
     '/api/internal/sessions',
     withAuth(
       createInternalSessionsRouter({
-        agentRolesEnabled: isAgentRoleMigrationEnabled(),
+        agentRolesEnabled: isAgentRbacEnabled(),
         accessControlStore: deps.accessControlStore,
         authorizer: deps.authorizer,
         teamStore: deps.teamStore,
@@ -737,7 +737,7 @@ export function createServerApp<TTransaction>(deps: ServerDeps<TTransaction>) {
   turnsRouter.route(
     '/',
     createTurnsRouter({
-      agentRolesEnabled: isAgentRoleMigrationEnabled(),
+      agentRolesEnabled: isAgentRbacEnabled(),
       accessControlStore: deps.accessControlStore,
       activeTurns: deps.activeTurns,
       artifactStore: deps.artifactStore,
@@ -764,7 +764,7 @@ export function createServerApp<TTransaction>(deps: ServerDeps<TTransaction>) {
     '/api/v1/sessions',
     withAuth(
       createSessionsRouter({
-        agentRolesEnabled: isAgentRoleMigrationEnabled(),
+        agentRolesEnabled: isAgentRbacEnabled(),
         accessControlStore: deps.accessControlStore,
         activeTurns: deps.activeTurns,
         artifactStore: deps.artifactStore,

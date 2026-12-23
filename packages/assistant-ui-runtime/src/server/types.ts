@@ -643,8 +643,8 @@ export interface AgentBuilderCapabilitiesResponse {
     artifacts?: { status: 'not_supported' | 'disabled' | 'enabled'; reason?: string };
     /** Finest supported sharing scope; `subject` allows invite-by-user as well as tenant-wide sharing. */
     sessionSharing: { granularity: 'tenant' | 'subject' };
-    /** Whether the host copies agent roles from ServiceFoundry at startup. Absent → treat as off. */
-    agentRoleMigration?: { enabled: boolean };
+    /** Whether agent roles control access to agents and their sessions. Absent → treat as off. */
+    agentRbacEnabled?: boolean;
   };
 }
 

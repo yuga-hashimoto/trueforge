@@ -1215,9 +1215,9 @@ export type DistributedServerConfiguration = SharedServerConfiguration & {
   /**
    * Copy each agent's ServiceFoundry role grants into TrueForge at startup (TrueFoundry mode, after
    * database migrations), and read other users' sessions through agent role grants instead of the
-   * ServiceFoundry manager check. Env: `AGENT_ROLE_MIGRATION_ENABLED`. Default false.
+   * ServiceFoundry manager check. Env: `AGENT_RBAC_ENABLED`. Default false.
    */
-  AGENT_ROLE_MIGRATION_ENABLED: boolean;
+  AGENT_RBAC_ENABLED: boolean;
   /**
    * Directory holding the internal mTLS material used when `TRUEFOUNDRY_MTLS_ENABLED` is true — the
    * cert triple `tls.crt` / `tls.key` / `ca.crt`, so one chart value configures every component.
@@ -1662,9 +1662,9 @@ const configuration: ServerConfiguration = standalone
         raw: getEnv('TRUEFOUNDRY_MTLS_ENABLED'),
         defaultValue: false,
       }),
-      AGENT_ROLE_MIGRATION_ENABLED: parseBoolean({
-        envKey: 'AGENT_ROLE_MIGRATION_ENABLED',
-        raw: getEnv('AGENT_ROLE_MIGRATION_ENABLED'),
+      AGENT_RBAC_ENABLED: parseBoolean({
+        envKey: 'AGENT_RBAC_ENABLED',
+        raw: getEnv('AGENT_RBAC_ENABLED'),
         defaultValue: false,
       }),
       TRUEFOUNDRY_MTLS_CERTS_DIR:
@@ -1730,8 +1730,8 @@ export function isTrueFoundryModeEnabled(
 }
 
 /** Whether this server copies agent roles from ServiceFoundry at startup: TrueFoundry mode with the flag on. */
-export function isAgentRoleMigrationEnabled(config: ServerConfiguration = configuration): boolean {
-  return isTrueFoundryModeEnabled(config) && config.AGENT_ROLE_MIGRATION_ENABLED;
+export function isAgentRbacEnabled(config: ServerConfiguration = configuration): boolean {
+  return isTrueFoundryModeEnabled(config) && config.AGENT_RBAC_ENABLED;
 }
 
 /** Model routing config in TrueFoundry mode. Undefined in standalone mode. */
