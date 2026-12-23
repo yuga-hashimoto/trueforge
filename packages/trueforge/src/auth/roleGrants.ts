@@ -1,7 +1,7 @@
 import type { GetOwnedIdsInput } from '@truefoundry/trueforge-core/agent-session';
 import { HTTPException } from 'hono/http-exception';
 import type { IAccessControlStore, ListSubjectRoleGrantsInput } from '../db/accessControlStore';
-import type { AgentExternalIdRow, IAgentStore } from '../db/agentStore';
+import type { IAgentStore } from '../db/agentStore';
 import type { IResourceOwnershipStore } from '../db/resourceOwnershipStore';
 import type { ITeamStore } from '../db/teamStore';
 import type { WithTransaction } from '../db/transaction';
@@ -187,6 +187,14 @@ export async function updateRoleGrants<TTransaction>(input: {
     throw new HTTPException(404, { message: `Resource not found: ${missingId}` });
   }
 
+  // The authorizer cannot tell a missing resource from one the caller may use, so existence is checked here.
+  for (const { resource_ids, creatorIds } of targets) {
+    const missingGrantedId = resource_ids.find(id => !creatorIds.has(id));
+    if (missingGrantedId !== undefined) {
+      throw new HTTPException(404, { message: `Resource not found: ${missingGrantedId}` });
+    }
+  }
+
   // Ownership and team membership are read once; only role grants are re-read under the lock.
   let callerTeamIds: Promise<string[]> | undefined;
   const teamStore = {
@@ -196,21 +204,16 @@ export async function updateRoleGrants<TTransaction>(input: {
   const checks = targets.map(({ target, resource_ids }) => {
     // Read once, so the recheck under the lock makes no store call inside the transaction.
     let ownedIds: Promise<readonly string[]> | undefined;
-    const getOwnedIds = (ownedInput: GetOwnedIdsInput) => (ownedIds ??= target.store.getOwnedIds(ownedInput));
-    let externalIds: Promise<readonly AgentExternalIdRow[]> | undefined;
+    const store = {
+      getOwnedIds: (ownedInput: GetOwnedIdsInput) => (ownedIds ??= target.store.getOwnedIds(ownedInput)),
+    };
     const checkedTarget: RoleResourceTarget =
-      target.resource_type === 'agent'
-        ? {
-            resource_type: target.resource_type,
-            store: {
-              getOwnedIds,
-              getExternalIdsByIds: externalIdsInput =>
-                (externalIds ??= target.store.getExternalIdsByIds(externalIdsInput)),
-            },
-          }
-        : { resource_type: target.resource_type, store: { getOwnedIds } };
+      target.resource_type === 'agent' ? target : { resource_type: target.resource_type, store };
     return {
       resource_ids,
+      // Agent permissions do not come from role grants yet and resolve through a remote call, which must
+      // not run inside the transaction. Recheck them under the lock once they resolve from role grants locally.
+      recheckUnderLock: target.resource_type !== 'agent',
       permissions: (accessControlStore: Pick<IAccessControlStore, 'listSubjectRoleGrants'>) =>
         resourcePermissions({
           deps: { authorizer: deps.authorizer, accessControlStore, teamStore },
@@ -283,7 +286,7 @@ export async function updateRoleGrants<TTransaction>(input: {
       listSubjectRoleGrants: (grantsInput: ListSubjectRoleGrantsInput) =>
         deps.accessControlStore.listSubjectRoleGrantsForUpdate(grantsInput, transaction),
     };
-    for (const check of checks) {
+    for (const check of checks.filter(({ recheckUnderLock }) => recheckUnderLock)) {
       requireManage({
         permissions: await check.permissions(lockedAccessControlStore),
         resource_ids: check.resource_ids,
@@ -312,12 +315,12 @@ export async function listRoleAssignments<TTransaction>(input: {
 }): Promise<ListRoleAssignmentsResponse> {
   const { deps, context, resource_type, resource_id } = input;
   const { tenant_id } = context;
-  const permissions = await resourcePermissions({
-    deps,
-    context,
-    target: requireResourceTarget({ resourceStores: deps.resourceStores, resource_type }),
-    resource_ids: [resource_id],
-  });
+  const target = requireResourceTarget({ resourceStores: deps.resourceStores, resource_type });
+  const creatorIds = await target.store.getCreatorIds({ tenant_id, resource_ids: [resource_id] });
+  if (!creatorIds.has(resource_id)) {
+    throw new HTTPException(404, { message: `Resource not found: ${resource_id}` });
+  }
+  const permissions = await resourcePermissions({ deps, context, target, resource_ids: [resource_id] });
   const actions = permissions[resource_id] ?? [];
   if (actions.length === 0) {
     throw new HTTPException(404, { message: `Resource not found: ${resource_id}` });

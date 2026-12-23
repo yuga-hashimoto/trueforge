@@ -245,6 +245,24 @@ describe('updateRoleGrants', () => {
     ).rejects.toMatchObject({ message: 'The resource creator already has access.' });
   });
 
+  it('answers 404 when granting or listing on a missing agent', async () => {
+    const resource = { resource_type: 'agent', resource_id: 'missing-agent' } as const;
+
+    await expect(
+      update({ caller: 'owner', grants: [{ subject: user('alice'), role: 'agent-access', resource }] }),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      listRoleAssignments({
+        deps,
+        context: contextFor('owner'),
+        resource_type: 'agent',
+        resource_id: 'missing-agent',
+        limit: 50,
+        page_token: undefined,
+      }),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
   it('locks the revoked resources before a revoke-only update deletes', async () => {
     const lock = jest.spyOn(accessControlStore, 'listSubjectRoleGrantsForUpdate');
     const deleteRoleGrants = jest.spyOn(accessControlStore, 'deleteRoleGrants');
