@@ -305,8 +305,17 @@ export class PostgresAgentStore
   }
 
   async deleteAgent(input: DeleteAgentInput, transaction?: Transaction<Database>): Promise<void> {
-    const db = transaction ?? this.#db;
-    await db.deleteFrom('agent').where('tenant_id', '=', input.tenant_id).where('id', '=', input.id).execute();
+    if (transaction === undefined) {
+      await this.#db.transaction().execute(trx => this.deleteAgent(input, trx));
+      return;
+    }
+    await transaction
+      .deleteFrom('access_control')
+      .where('tenant_id', '=', input.tenant_id)
+      .where('resource_type', '=', 'agent')
+      .where('resource_id', '=', input.id)
+      .execute();
+    await transaction.deleteFrom('agent').where('tenant_id', '=', input.tenant_id).where('id', '=', input.id).execute();
   }
 
   async listAgentCatalogUsage(

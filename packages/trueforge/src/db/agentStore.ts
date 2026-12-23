@@ -170,7 +170,7 @@ export interface IAgentStore<TTransaction = never> extends IResourceOwnershipSto
   createAgent(input: CreateAgentInput, transaction?: TTransaction): Promise<AgentRecord>;
   /** Patches `manifest`, `description`, and/or `external_id`. Throws AgentExternalIdConflictError on unique clash. Returns undefined if missing. */
   updateAgent(input: UpdateAgentInput, transaction?: TTransaction): Promise<AgentRecord | undefined>;
-  /** Deletes by immutable id. Idempotent if already missing. */
+  /** Deletes by immutable id, with the role grants on the agent. Idempotent if already missing. */
   deleteAgent(input: DeleteAgentInput, transaction?: TTransaction): Promise<void>;
   /** Which agents reference the named catalog entries — the pre-check for deleting one. */
   listAgentCatalogUsage(
