@@ -1728,6 +1728,11 @@ export function isTrueFoundryModeEnabled(
   return !config.STANDALONE && config.TRUEFOUNDRY_SERVICEFOUNDRY_SERVER_URL !== undefined;
 }
 
+/** Whether this server copies agent roles from ServiceFoundry at startup: TrueFoundry mode with the flag on. */
+export function isAgentRoleMigrationEnabled(config: ServerConfiguration = configuration): boolean {
+  return isTrueFoundryModeEnabled(config) && config.AGENT_ROLE_MIGRATION_ENABLED;
+}
+
 /** Model routing config in TrueFoundry mode. Undefined in standalone mode. */
 export function trueFoundryModelRouting(
   config: ServerConfiguration = configuration,

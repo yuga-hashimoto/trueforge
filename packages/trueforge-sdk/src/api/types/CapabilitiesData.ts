@@ -3,6 +3,7 @@
 import type * as TrueForge from "../index.js";
 
 export interface CapabilitiesData {
+    agentRoleMigration: TrueForge.AgentRoleMigrationCapability;
     artifacts: TrueForge.ArtifactsCapability;
     autoModelRouting: TrueForge.AutoCapability;
     memory?: TrueForge.MemoryCapability;

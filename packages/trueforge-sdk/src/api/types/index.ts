@@ -6,6 +6,7 @@ export * from "./AgentCodeSnippets.js";
 export * from "./AgentInfo.js";
 export * from "./AgentListPermissionsData.js";
 export * from "./AgentParent.js";
+export * from "./AgentRoleMigrationCapability.js";
 export * from "./AgentSpec.js";
 export * from "./AlibabaModelProvider.js";
 export * from "./AnthropicModelProvider.js";

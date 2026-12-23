@@ -14,6 +14,7 @@ if typing.TYPE_CHECKING:
     from .agent_info import AgentInfo
     from .agent_list_permissions_data import AgentListPermissionsData
     from .agent_parent import AgentParent
+    from .agent_role_migration_capability import AgentRoleMigrationCapability
     from .agent_spec import AgentSpec
     from .alibaba_model_provider import AlibabaModelProvider
     from .anthropic_model_provider import AnthropicModelProvider
@@ -386,6 +387,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "AgentInfo": ".agent_info",
     "AgentListPermissionsData": ".agent_list_permissions_data",
     "AgentParent": ".agent_parent",
+    "AgentRoleMigrationCapability": ".agent_role_migration_capability",
     "AgentSpec": ".agent_spec",
     "AlibabaModelProvider": ".alibaba_model_provider",
     "AnthropicModelProvider": ".anthropic_model_provider",
@@ -782,6 +784,7 @@ __all__ = [
     "AgentInfo",
     "AgentListPermissionsData",
     "AgentParent",
+    "AgentRoleMigrationCapability",
     "AgentSpec",
     "AlibabaModelProvider",
     "AnthropicModelProvider",

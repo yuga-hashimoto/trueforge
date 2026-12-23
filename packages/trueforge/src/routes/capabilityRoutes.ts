@@ -97,6 +97,12 @@ const SessionSharingCapabilitySchema = z
   })
   .openapi('SessionSharingCapability');
 
+const AgentRoleMigrationCapabilitySchema = z
+  .object({
+    enabled: z.boolean().describe('Whether agent roles are being migrated into TrueForge.'),
+  })
+  .openapi('AgentRoleMigrationCapability');
+
 export type AutoCapability = z.infer<typeof AutoCapabilitySchema>;
 export type ArtifactsCapability = z.infer<typeof ArtifactsCapabilitySchema>;
 export type SessionSharingCapability = z.infer<typeof SessionSharingCapabilitySchema>;
@@ -111,6 +117,7 @@ const CapabilitiesDataSchema = z
     auto_model_routing: AutoCapabilitySchema,
     artifacts: ArtifactsCapabilitySchema,
     session_sharing: SessionSharingCapabilitySchema,
+    agent_role_migration: AgentRoleMigrationCapabilitySchema,
   })
   .openapi('CapabilitiesData');
 
